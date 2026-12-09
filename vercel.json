@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/v1/:path*", "destination": "https://myfcam-api-production.up.railway.app/api/v1/:path*" },
+    { "source": "/sanctum/:path*", "destination": "https://myfcam-api-production.up.railway.app/sanctum/:path*" },
+    { "source": "/((?!Images/|Models/|Fonts/|assets/|api/|sanctum/).*)", "destination": "/index.html" }
+  ]
+}
