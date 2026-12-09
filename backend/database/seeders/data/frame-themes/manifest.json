@@ -1,0 +1,391 @@
+{
+    "themes": {
+        "christmas": "Giáng sinh",
+        "tet": "Tết",
+        "cartoon": "Hoạt hình"
+    },
+    "layouts": {
+        "4-cut": {
+            "canvas": {
+                "width": 1200,
+                "height": 3600
+            },
+            "photoCount": 4,
+            "slots": [
+                {
+                    "id": 1,
+                    "captureIndex": 0,
+                    "x": 100,
+                    "y": 210,
+                    "width": 1000,
+                    "height": 684,
+                    "rotation": 0,
+                    "fit": "cover"
+                },
+                {
+                    "id": 2,
+                    "captureIndex": 1,
+                    "x": 100,
+                    "y": 957,
+                    "width": 1000,
+                    "height": 684,
+                    "rotation": 0,
+                    "fit": "cover"
+                },
+                {
+                    "id": 3,
+                    "captureIndex": 2,
+                    "x": 100,
+                    "y": 1704,
+                    "width": 1000,
+                    "height": 684,
+                    "rotation": 0,
+                    "fit": "cover"
+                },
+                {
+                    "id": 4,
+                    "captureIndex": 3,
+                    "x": 100,
+                    "y": 2451,
+                    "width": 1000,
+                    "height": 684,
+                    "rotation": 0,
+                    "fit": "cover"
+                }
+            ]
+        },
+        "grid-2x2": {
+            "canvas": {
+                "width": 1600,
+                "height": 2200
+            },
+            "photoCount": 4,
+            "slots": [
+                {
+                    "id": 1,
+                    "captureIndex": 0,
+                    "x": 100,
+                    "y": 126,
+                    "width": 668,
+                    "height": 822,
+                    "rotation": 0,
+                    "fit": "cover"
+                },
+                {
+                    "id": 2,
+                    "captureIndex": 1,
+                    "x": 832,
+                    "y": 126,
+                    "width": 668,
+                    "height": 822,
+                    "rotation": 0,
+                    "fit": "cover"
+                },
+                {
+                    "id": 3,
+                    "captureIndex": 2,
+                    "x": 100,
+                    "y": 1014,
+                    "width": 668,
+                    "height": 822,
+                    "rotation": 0,
+                    "fit": "cover"
+                },
+                {
+                    "id": 4,
+                    "captureIndex": 3,
+                    "x": 832,
+                    "y": 1014,
+                    "width": 668,
+                    "height": 822,
+                    "rotation": 0,
+                    "fit": "cover"
+                }
+            ]
+        },
+        "2-cut": {
+            "canvas": {
+                "width": 1200,
+                "height": 1900
+            },
+            "photoCount": 2,
+            "slots": [
+                {
+                    "id": 1,
+                    "captureIndex": 0,
+                    "x": 100,
+                    "y": 124,
+                    "width": 1000,
+                    "height": 690,
+                    "rotation": 0,
+                    "fit": "cover"
+                },
+                {
+                    "id": 2,
+                    "captureIndex": 1,
+                    "x": 100,
+                    "y": 895,
+                    "width": 1000,
+                    "height": 690,
+                    "rotation": 0,
+                    "fit": "cover"
+                }
+            ]
+        }
+    },
+    "frames": [
+        {
+            "category": "christmas",
+            "layout": "4-cut",
+            "slug": "christmas-santa-post-4-cut",
+            "name": "Santa đêm Noel",
+            "path": "christmas/4-cut/santa-post"
+        },
+        {
+            "category": "christmas",
+            "layout": "4-cut",
+            "slug": "christmas-reindeer-snow-4-cut",
+            "name": "Tuần lộc tuyết",
+            "path": "christmas/4-cut/reindeer-snow",
+            "layout_config": {
+                "canvas": {
+                    "width": 1200,
+                    "height": 3600
+                },
+                "photoCount": 4,
+                "slots": [
+                    {
+                        "id": 1,
+                        "captureIndex": 0,
+                        "x": 100,
+                        "y": 210,
+                        "width": 1000,
+                        "height": 648,
+                        "rotation": 0,
+                        "fit": "cover"
+                    },
+                    {
+                        "id": 2,
+                        "captureIndex": 1,
+                        "x": 100,
+                        "y": 927,
+                        "width": 1000,
+                        "height": 648,
+                        "rotation": 0,
+                        "fit": "cover"
+                    },
+                    {
+                        "id": 3,
+                        "captureIndex": 2,
+                        "x": 100,
+                        "y": 1644,
+                        "width": 1000,
+                        "height": 648,
+                        "rotation": 0,
+                        "fit": "cover"
+                    },
+                    {
+                        "id": 4,
+                        "captureIndex": 3,
+                        "x": 100,
+                        "y": 2361,
+                        "width": 1000,
+                        "height": 648,
+                        "rotation": 0,
+                        "fit": "cover"
+                    }
+                ]
+            }
+        },
+        {
+            "category": "christmas",
+            "layout": "grid-2x2",
+            "slug": "christmas-noel-village-grid-2x2",
+            "name": "Làng Noel",
+            "path": "christmas/grid-2x2/noel-village"
+        },
+        {
+            "category": "christmas",
+            "layout": "grid-2x2",
+            "slug": "christmas-starlit-tree-grid-2x2",
+            "name": "Cây thông đêm sao",
+            "path": "christmas/grid-2x2/starlit-tree"
+        },
+        {
+            "category": "christmas",
+            "layout": "2-cut",
+            "slug": "christmas-mistletoe-duo-2-cut",
+            "name": "Găng tay đôi",
+            "path": "christmas/2-cut/mistletoe-duo"
+        },
+        {
+            "category": "christmas",
+            "layout": "2-cut",
+            "slug": "christmas-cookie-duo-2-cut",
+            "name": "Chú bạn bánh gừng",
+            "path": "christmas/2-cut/cookie-duo",
+            "layout_config": {
+                "canvas": {
+                    "width": 1200,
+                    "height": 1900
+                },
+                "photoCount": 2,
+                "slots": [
+                    {
+                        "id": 1,
+                        "captureIndex": 0,
+                        "x": 100,
+                        "y": 124,
+                        "width": 1000,
+                        "height": 600,
+                        "rotation": 0,
+                        "fit": "cover"
+                    },
+                    {
+                        "id": 2,
+                        "captureIndex": 1,
+                        "x": 100,
+                        "y": 800,
+                        "width": 1000,
+                        "height": 600,
+                        "rotation": 0,
+                        "fit": "cover"
+                    }
+                ]
+            }
+        },
+        {
+            "category": "tet",
+            "layout": "4-cut",
+            "slug": "tet-mai-dau-xuan-4-cut",
+            "name": "Mai đầu xuân",
+            "path": "tet/4-cut/mai-dau-xuan"
+        },
+        {
+            "category": "tet",
+            "layout": "4-cut",
+            "slug": "tet-dao-hong-4-cut",
+            "name": "Đào hồng đón Tết",
+            "path": "tet/4-cut/dao-hong"
+        },
+        {
+            "category": "tet",
+            "layout": "grid-2x2",
+            "slug": "tet-lan-don-xuan-grid-2x2",
+            "name": "Lân đón xuân",
+            "path": "tet/grid-2x2/lan-don-xuan",
+            "layout_config": {
+                "canvas": {
+                    "width": 1600,
+                    "height": 2200
+                },
+                "photoCount": 4,
+                "slots": [
+                    {
+                        "id": 1,
+                        "captureIndex": 0,
+                        "x": 100,
+                        "y": 126,
+                        "width": 668,
+                        "height": 792,
+                        "rotation": 0,
+                        "fit": "cover"
+                    },
+                    {
+                        "id": 2,
+                        "captureIndex": 1,
+                        "x": 832,
+                        "y": 126,
+                        "width": 668,
+                        "height": 792,
+                        "rotation": 0,
+                        "fit": "cover"
+                    },
+                    {
+                        "id": 3,
+                        "captureIndex": 2,
+                        "x": 100,
+                        "y": 984,
+                        "width": 668,
+                        "height": 792,
+                        "rotation": 0,
+                        "fit": "cover"
+                    },
+                    {
+                        "id": 4,
+                        "captureIndex": 3,
+                        "x": 832,
+                        "y": 984,
+                        "width": 668,
+                        "height": 792,
+                        "rotation": 0,
+                        "fit": "cover"
+                    }
+                ]
+            }
+        },
+        {
+            "category": "tet",
+            "layout": "grid-2x2",
+            "slug": "tet-banh-chung-xanh-grid-2x2",
+            "name": "Bánh chưng xanh",
+            "path": "tet/grid-2x2/banh-chung-xanh"
+        },
+        {
+            "category": "tet",
+            "layout": "2-cut",
+            "slug": "tet-bao-li-xi-2-cut",
+            "name": "Đôi bao lì xì",
+            "path": "tet/2-cut/bao-li-xi"
+        },
+        {
+            "category": "tet",
+            "layout": "2-cut",
+            "slug": "tet-den-long-do-2-cut",
+            "name": "Đèn lồng đỏ",
+            "path": "tet/2-cut/den-long-do"
+        },
+        {
+            "category": "cartoon",
+            "layout": "4-cut",
+            "slug": "cartoon-may-tho-4-cut",
+            "name": "Thỏ trên mây",
+            "path": "cartoon/4-cut/may-tho"
+        },
+        {
+            "category": "cartoon",
+            "layout": "4-cut",
+            "slug": "cartoon-meo-phi-hanh-4-cut",
+            "name": "Mèo phi hành gia",
+            "path": "cartoon/4-cut/meo-phi-hanh"
+        },
+        {
+            "category": "cartoon",
+            "layout": "grid-2x2",
+            "slug": "cartoon-tau-vit-grid-2x2",
+            "name": "Thuyền giấy của Vịt",
+            "path": "cartoon/grid-2x2/tau-vit"
+        },
+        {
+            "category": "cartoon",
+            "layout": "grid-2x2",
+            "slug": "cartoon-khu-rung-nho-grid-2x2",
+            "name": "Khu rừng tí hon",
+            "path": "cartoon/grid-2x2/khu-rung-nho"
+        },
+        {
+            "category": "cartoon",
+            "layout": "2-cut",
+            "slug": "cartoon-gau-dau-tay-2-cut",
+            "name": "Gấu dâu tây",
+            "path": "cartoon/2-cut/gau-dau-tay"
+        },
+        {
+            "category": "cartoon",
+            "layout": "2-cut",
+            "slug": "cartoon-cap-doi-canh-cut-2-cut",
+            "name": "Đôi cánh cụt",
+            "path": "cartoon/2-cut/cap-doi-canh-cut"
+        }
+    ]
+}
