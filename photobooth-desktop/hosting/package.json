@@ -1,0 +1,7 @@
+{
+  "name": "myfcam-photobooth-hosting",
+  "private": true,
+  "version": "4.0.0",
+  "engines": { "node": ">=22" },
+  "dependencies": { "proper-lockfile": "4.1.2", "qrcode": "1.5.4" }
+}
