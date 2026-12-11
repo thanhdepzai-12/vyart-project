@@ -21,14 +21,14 @@ class CatalogAdminService
 
     public function listCategories(User $actor): Collection
     {
-        $this->permissions->authorize($actor, 'catalog.manage');
+        $this->permissions->authorizeAdminOnly($actor);
 
         return $this->catalog->listCategories();
     }
 
     public function createCategory(User $actor, array $validated): Category
     {
-        $this->permissions->authorize($actor, 'catalog.manage');
+        $this->permissions->authorizeAdminOnly($actor);
 
         $slug = $this->uniqueCategorySlug($validated['slug'] ?? $validated['name']);
         $category = $this->catalog->createCategory([
@@ -46,7 +46,7 @@ class CatalogAdminService
 
     public function updateCategory(User $actor, int $id, array $validated): Category
     {
-        $this->permissions->authorize($actor, 'catalog.manage');
+        $this->permissions->authorizeAdminOnly($actor);
 
         $category = $this->catalog->findCategory($id);
         if (! $category) {
@@ -97,14 +97,14 @@ class CatalogAdminService
 
     public function listBrands(User $actor): Collection
     {
-        $this->permissions->authorize($actor, 'catalog.manage');
+        $this->permissions->authorizeAdminOnly($actor);
 
         return $this->catalog->listBrands();
     }
 
     public function createBrand(User $actor, array $validated): Brand
     {
-        $this->permissions->authorize($actor, 'catalog.manage');
+        $this->permissions->authorizeAdminOnly($actor);
 
         $slug = $this->uniqueBrandSlug($validated['slug'] ?? $validated['name']);
         $brand = $this->catalog->createBrand([
@@ -120,7 +120,7 @@ class CatalogAdminService
 
     public function updateBrand(User $actor, int $id, array $validated): Brand
     {
-        $this->permissions->authorize($actor, 'catalog.manage');
+        $this->permissions->authorizeAdminOnly($actor);
 
         $brand = $this->catalog->findBrand($id);
         if (! $brand) {

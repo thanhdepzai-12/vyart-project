@@ -1,0 +1,1121 @@
+.mfc-commerce-page > section,
+.mfc-software-product > section,
+.mfc-software-product h2,
+.mfc-software-product > p,
+.mfc-software-product > div {
+  margin-bottom: 24px;
+}
+.mfc-software-product + .mfc-software-product,
+.mfc-order-payment {
+  margin-top: 20px;
+}
+.mfc-software-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.mfc-software-cover {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  margin-bottom: 24px;
+}
+.mfc-commerce-record,
+.mfc-order-payment {
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+.mfc-commerce-record p,
+.mfc-order-payment p {
+  color: var(--text-muted);
+  margin: 8px 0 12px;
+}
+.mfc-commerce-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mfc-bank-details {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+.mfc-bank-details > div {
+  display: contents;
+}
+.mfc-bank-details dt {
+  color: var(--text-muted);
+}
+.mfc-bank-details dd {
+  margin: 0;
+}
+.mfc-license-key {
+  display: block;
+  margin-bottom: 16px;
+  color: var(--accent-gold);
+  overflow-wrap: anywhere;
+}
+.mfc-admin-section {
+  padding: 20px;
+}
+.mfc-admin-tabs {
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--dash-border);
+}
+.mfc-software-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+.mfc-sw-toolbar-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dash-muted);
+}
+.mfc-sw-toolbar-note code {
+  color: var(--dash-gold);
+}
+.mfc-sw-plan-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mfc-sw-plan-row-desc {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--dash-text);
+  opacity: 0.86;
+}
+.mfc-sw-plan-benefits-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.mfc-sw-plan-benefits-preview li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--dash-raised);
+  border: 1px solid var(--dash-border);
+  font-size: 12px;
+  color: var(--dash-text);
+}
+.mfc-sw-plan-benefits-preview li > i {
+  color: var(--dash-gold);
+  font-size: 10px;
+}
+.mfc-add-software-btn {
+  background: #27ae60;
+  border: 1px solid #34c771;
+  color: #ffffff;
+  font-weight: 700;
+}
+.mfc-add-software-btn:hover:not(:disabled) {
+  background: #2ecc71;
+  border-color: #5ee092;
+  color: #08130e;
+}
+.mfc-admin-record {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--dash-border);
+  overflow-wrap: anywhere;
+}
+.mfc-admin-record p {
+  color: var(--dash-muted);
+  margin-top: 6px;
+}
+.mfc-admin-details {
+  width: 100%;
+  padding: 16px;
+  background: var(--dash-raised);
+  border-radius: 8px;
+}
+.mfc-admin-details ul {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+.mfc-admin-details .mfc-commerce-actions + .mfc-commerce-actions {
+  margin-top: 12px;
+}
+@media (max-width: 1180px) {
+  .mfc-laravel-header .desktop-header-group {
+    display: none;
+  }
+  .mfc-laravel-header .mobile-menu-btn {
+    display: inline-flex !important;
+  }
+}
+
+/* ==============================================================
+   ADMIN SOFTWARE EDITOR DIALOG (/admin?view=software)
+   Inherits MYFCam Admin --dash-* tokens
+   ============================================================== */
+.dash-dialog.mfc-software-dialog.modal {
+  width: min(94vw, 1080px);
+  max-width: 1080px;
+  border-radius: 16px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+}
+
+.dash-dialog.mfc-software-dialog.mfc-plan-dialog.modal {
+  width: min(94vw, 760px);
+  max-width: 760px;
+}
+
+.mfc-sw-features-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mfc-sw-features-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dash-text);
+}
+
+.mfc-sw-features-field .input-group {
+  margin-bottom: 0;
+}
+
+.mfc-sw-features-field .input-group > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.mfc-sw-field-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dash-muted);
+  line-height: 1.5;
+}
+
+.mfc-sw-field-hint code {
+  color: var(--dash-gold);
+}
+
+.dash-dialog.mfc-software-dialog .modal-header {
+  padding: 22px 30px;
+}
+
+.dash-dialog.mfc-software-dialog .modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.dash-dialog.mfc-software-dialog .modal-body {
+  padding: 26px 30px 30px;
+  max-height: calc(92dvh - 76px);
+}
+
+.mfc-sw-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.mfc-sw-card {
+  background: var(--dash-raised);
+  border: 1px solid var(--dash-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mfc-sw-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--dash-border);
+}
+
+.mfc-sw-card-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--dash-text);
+  letter-spacing: -0.01em;
+}
+
+.mfc-sw-card-head p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--dash-muted);
+  line-height: 1.45;
+}
+
+.mfc-sw-badge {
+  flex-shrink: 0;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dash-gold);
+  background: rgba(216, 224, 220, 0.08);
+  border: 1px solid var(--dash-border);
+}
+
+.mfc-sw-subform {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mfc-software-dialog .dash-form .input-group {
+  margin-bottom: 14px;
+}
+
+.mfc-software-dialog .dash-form .input-group > label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #bfd0c3;
+  margin-bottom: 7px;
+}
+
+.mfc-software-dialog .dash-form .input-group input,
+.mfc-software-dialog .dash-form .input-group select,
+.mfc-software-dialog .dash-form .input-group textarea {
+  font-size: 14px;
+  padding: 11px 14px;
+  min-height: 44px;
+  border-radius: 9px;
+  background: var(--dash-bg);
+  border: 1px solid var(--dash-border);
+  color: var(--dash-text);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.mfc-software-dialog .dash-form .input-group textarea {
+  min-height: 88px;
+  line-height: 1.55;
+}
+
+.mfc-software-dialog .dash-form .input-group input:focus,
+.mfc-software-dialog .dash-form .input-group select:focus,
+.mfc-software-dialog .dash-form .input-group textarea:focus {
+  outline: none;
+  border-color: var(--dash-gold);
+  box-shadow: 0 0 0 3px rgba(216, 224, 220, 0.14);
+}
+
+
+.mfc-sw-check-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.mfc-sw-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--dash-border);
+  background: var(--dash-bg);
+  color: var(--dash-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.mfc-sw-check:hover {
+  border-color: rgba(216, 224, 220, 0.45);
+}
+
+.mfc-sw-check:has(input:checked) {
+  border-color: var(--dash-gold);
+  background: rgba(216, 224, 220, 0.1);
+}
+
+.mfc-sw-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--dash-gold);
+  cursor: pointer;
+}
+
+.mfc-sw-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dash-border);
+}
+
+.mfc-sw-card-footer-end {
+  justify-content: flex-end;
+}
+
+.mfc-software-dialog .dash-button {
+  min-height: 40px;
+  padding: 0 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+
+.mfc-sw-release-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mfc-sw-release-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--dash-bg);
+  border: 1px solid var(--dash-border);
+}
+
+.mfc-sw-release-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dash-text);
+}
+
+.mfc-sw-platform-tag {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--dash-muted);
+}
+
+.mfc-sw-status-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.mfc-sw-status-tag.is-live {
+  background: rgba(39, 174, 96, 0.16);
+  color: #6ee29b;
+  border: 1px solid rgba(39, 174, 96, 0.35);
+}
+
+.mfc-sw-status-tag.is-draft {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--dash-muted);
+  border: 1px solid var(--dash-border);
+}
+
+@media (max-width: 900px) {
+  .dash-dialog.mfc-software-dialog .modal-header,
+  .dash-dialog.mfc-software-dialog .modal-body {
+    padding: 18px;
+  }
+
+  .mfc-sw-card {
+    padding: 18px;
+  }
+}
+
+/* ==============================================================
+   STOREFRONT SOFTWARE PRICING PAGE (/software)
+   Photo Booth Dark Slate-Emerald Aura (#1d322d -> #192c25 -> #0e1d18 -> #040907)
+   ============================================================== */
+.mfc-sw-page {
+  position: relative;
+  min-height: 100dvh;
+  padding: 96px 0 88px;
+  overflow-x: clip;
+  background-color: #040907;
+  background-image:
+    radial-gradient(
+      ellipse 72% 48% at 50% 6%,
+      rgba(29, 50, 45, 0.96) 0%,
+      rgba(25, 44, 37, 0.78) 28%,
+      rgba(14, 29, 24, 0.86) 54%,
+      rgba(4, 9, 7, 0.98) 82%,
+      #040907 100%
+    );
+}
+
+.mfc-sw-page::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  width: min(96vw, 1120px);
+  height: 560px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at 50% 34%,
+    rgba(64, 102, 92, 0.34) 0%,
+    rgba(29, 50, 45, 0.24) 38%,
+    rgba(14, 29, 24, 0.08) 64%,
+    rgba(4, 9, 7, 0) 80%
+  );
+  filter: blur(42px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mfc-sw-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+}
+
+.mfc-sw-container.is-wide {
+  max-width: 1280px;
+}
+
+.mfc-sw-hero-head {
+  text-align: center;
+  max-width: 660px;
+  margin: 0 auto 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.mfc-sw-hero-title {
+  margin: 0;
+  padding-bottom: 4px;
+  font-size: clamp(30px, 3.8vw, 48px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  background: var(--accent-silver-gradient, linear-gradient(180deg, #ffffff 0%, #d8e0dc 52%, #7c8d84 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mfc-sw-hero-subtitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(206, 220, 213, 0.74);
+  max-width: 580px;
+}
+
+/* Segmented Billing Pill Toggle */
+
+/* 3-Column Rounded Glass Pricing Cards */
+.mfc-sw-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+  margin: 46px auto 52px;
+}
+
+.mfc-sw-pricing-grid.mfc-sw-cols-1 {
+  grid-template-columns: minmax(0, 380px);
+  justify-content: center;
+}
+
+.mfc-sw-pricing-grid.mfc-sw-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 380px));
+  justify-content: center;
+}
+
+.mfc-sw-pricing-grid.mfc-sw-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1140px) {
+  .mfc-sw-pricing-grid.mfc-sw-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mfc-sw-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2px;
+  border-radius: 26px;
+  background: rgba(216, 224, 220, 0.14);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.44);
+  overflow: visible;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease;
+}
+
+/* Smooth metallic silver border overlay — hidden at rest, revealed on hover */
+.mfc-sw-plan-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #ffffff 0%, #d8e0dc 44%, #7c8d84 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.28s ease;
+}
+
+.mfc-sw-plan-card:hover,
+.mfc-sw-plan-card:focus-within {
+  transform: translateY(-4px);
+  box-shadow:
+    0 30px 66px rgba(0, 0, 0, 0.6),
+    0 16px 42px rgba(255, 255, 255, 0.18);
+}
+
+.mfc-sw-plan-card:hover::before,
+.mfc-sw-plan-card:focus-within::before {
+  opacity: 1;
+}
+
+/* Protruding metallic silver cap — hidden at rest, slides up smoothly on hover */
+
+.mfc-sw-plan-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 32px 28px 30px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #13241e 0%, #0a1511 58%, #07100c 100%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Soft luminous white bottom glow — hidden at rest, blooms on hover */
+.mfc-sw-plan-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse 96% 52% at 50% 106%,
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(226, 234, 230, 0.24) 34%,
+      rgba(180, 198, 190, 0.08) 58%,
+      rgba(255, 255, 255, 0) 78%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0) 24%
+    );
+  transition: opacity 0.3s ease;
+}
+
+.mfc-sw-plan-card:hover .mfc-sw-plan-inner::after,
+.mfc-sw-plan-card:focus-within .mfc-sw-plan-inner::after {
+  opacity: 1;
+}
+
+.mfc-sw-plan-inner > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mfc-sw-plan-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(216, 224, 220, 0.1);
+}
+
+.mfc-sw-plan-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(236, 242, 239, 0.92);
+  letter-spacing: 0.01em;
+}
+
+.mfc-sw-plan-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mfc-sw-plan-price {
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.mfc-sw-plan-period {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(196, 212, 204, 0.72);
+}
+
+.mfc-sw-plan-tagline {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(196, 212, 204, 0.74);
+  min-height: 40px;
+}
+
+/* Feature Checklist with Circular Slate-Emerald Check Badges */
+.mfc-sw-feature-list {
+  list-style: none;
+  margin: 22px 0 28px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.mfc-sw-feature-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgba(224, 234, 229, 0.88);
+}
+
+.mfc-sw-check-dot {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3c6d5f 0%, #234239 100%);
+  border: 1px solid rgba(216, 232, 226, 0.3);
+  color: #ffffff;
+  font-size: 10px;
+}
+
+.mfc-sw-plan-card.is-featured .mfc-sw-check-dot {
+  background: linear-gradient(135deg, #528f7d 0%, #2b5247 100%);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+/* Signature Pure White Pill CTA Button Pinned at Bottom */
+.mfc-sw-buy-btn {
+  margin-top: auto;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #e4ebe7 100%);
+  color: #08120e;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.mfc-sw-buy-btn:hover:not(:disabled) {
+  background: #ffffff;
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.4),
+    0 0 22px rgba(255, 255, 255, 0.35);
+}
+
+.mfc-sw-buy-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Releases, Purchases & My Licenses Frosted Panels Below */
+.mfc-sw-account-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.mfc-sw-panel-block {
+  padding: 26px 28px;
+  border-radius: 22px;
+  background: rgba(14, 29, 24, 0.56);
+  border: 1px solid rgba(216, 224, 220, 0.12);
+  backdrop-filter: blur(12px);
+}
+
+.mfc-sw-download-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+}
+
+.mfc-sw-download-steps h2 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.mfc-sw-download-steps p {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.mfc-sw-download-steps .btn {
+  margin-top: 12px;
+}
+
+.mfc-sw-download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.mfc-sw-download-key {
+  margin-top: 12px;
+}
+
+.mfc-sw-download-key code {
+  display: block;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.mfc-sw-key-dialog.modal {
+  width: min(660px, 100%);
+}
+
+.mfc-sw-key-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mfc-sw-key-dialog-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mfc-sw-key-dialog-desc a {
+  color: var(--accent-gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mfc-sw-key-dialog-box {
+  margin-top: 0;
+}
+
+.mfc-sw-key-dialog-box code {
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--accent-gold);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  user-select: all;
+}
+
+.mfc-sw-key-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+.mfc-sw-key-dialog-actions .btn {
+  padding-inline: 18px;
+}
+
+@media (max-width: 640px) {
+  .mfc-sw-key-dialog-actions {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 900px) {
+  .mfc-sw-download-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mfc-sw-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(216, 224, 220, 0.1);
+}
+
+.mfc-sw-panel-head h2,
+.mfc-sw-panel-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #eef3f0;
+}
+
+.mfc-sw-panel-head span {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.mfc-sw-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mfc-sw-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(5, 11, 9, 0.62);
+  border: 1px solid rgba(216, 224, 220, 0.1);
+}
+
+.mfc-sw-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.mfc-sw-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.mfc-sw-row-info strong {
+  display: block;
+  font-size: 15px;
+  color: #f0f5f2;
+}
+
+.mfc-sw-row-info p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.mfc-sw-row-btn {
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 13px;
+}
+
+.mfc-sw-bank-wrap {
+  padding-top: 12px;
+  border-top: 1px solid rgba(216, 224, 220, 0.1);
+}
+
+.mfc-sw-key-banner {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: rgba(29, 50, 45, 0.52);
+  border: 1px solid rgba(216, 224, 220, 0.28);
+}
+
+.mfc-sw-key-banner p {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  color: #e6eeea;
+}
+
+@media (max-width: 960px) {
+  .mfc-sw-page {
+    padding: 88px 0 72px;
+  }
+
+  .mfc-sw-pricing-grid,
+  .mfc-sw-pricing-grid.mfc-sw-cols-2,
+  .mfc-sw-pricing-grid.mfc-sw-cols-4 {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    margin-top: 24px;
+  }
+
+  .mfc-sw-plan-card.is-featured {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .mfc-sw-panel-block {
+    padding: 20px 18px;
+  }
+
+  .mfc-sw-plan-inner {
+    padding: 26px 22px 26px;
+  }
+}
+
+/* Single-screen no-scroll desktop layout for /software pricing page (expands cleanly if > 4 plans) */
+.mfc-sw-pricing-page {
+  min-height: 100dvh;
+  padding: 76px 0 24px;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.mfc-sw-pricing-page.is-multi-row {
+  justify-content: flex-start;
+  padding: 92px 0 56px;
+}
+
+.mfc-sw-pricing-page .mfc-sw-container {
+  width: 100%;
+}
+
+.mfc-sw-pricing-page .mfc-sw-hero-head {
+  max-width: none;
+  margin: 0 auto 24px;
+  gap: 10px;
+}
+
+.mfc-sw-pricing-page .mfc-sw-hero-title {
+  white-space: nowrap;
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1.16;
+  padding-bottom: 2px;
+}
+
+.mfc-sw-pricing-page .mfc-sw-hero-subtitle {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.mfc-sw-pricing-page .mfc-sw-pricing-grid {
+  margin: 0 auto;
+  gap: 20px;
+}
+
+.mfc-sw-pricing-page .mfc-sw-plan-inner {
+  padding: 24px 24px 22px;
+}
+
+.mfc-sw-pricing-page .mfc-sw-plan-top {
+  gap: 8px;
+  padding-bottom: 16px;
+}
+
+.mfc-sw-pricing-page .mfc-sw-plan-price {
+  font-size: clamp(24px, 2.3vw, 32px);
+}
+
+.mfc-sw-pricing-page .mfc-sw-plan-tagline {
+  min-height: 36px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mfc-sw-pricing-page .mfc-sw-feature-list {
+  margin: 16px 0 20px;
+  gap: 10px;
+}
+
+.mfc-sw-pricing-page .mfc-sw-buy-btn {
+  min-height: 42px;
+  padding: 10px 18px;
+}
+
+@media (max-width: 960px), (max-height: 620px) {
+  .mfc-sw-pricing-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: clip;
+    overflow-y: visible;
+    display: block;
+    padding: 88px 0 48px;
+  }
+
+  .mfc-sw-pricing-page .mfc-sw-hero-head {
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .mfc-sw-pricing-page .mfc-sw-hero-title {
+    white-space: normal;
+  }
+}

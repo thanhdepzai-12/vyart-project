@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cảm ơn bạn đã thanh toán</title>
+  </head>
+
+  <body
+    style="
+    margin:0;
+    padding:0;
+    background:#f3f8f4;
+    color:#101828;
+    font-family:Arial,'Helvetica Neue',sans-serif;
+"
+  >
+    <!-- Preheader ẩn -->
+    <div
+      style="
+    display:none;
+    max-height:0;
+    overflow:hidden;
+    opacity:0;
+    color:transparent;
+"
+    >
+      VYART đã nhận được thanh toán cho đơn hàng {{{ORDER_CODE}}}.
+    </div>
+
+    <table
+      role="presentation"
+      width="100%"
+      cellspacing="0"
+      cellpadding="0"
+      border="0"
+      style="width:100%;background:#f3f8f4;"
+    >
+      <tr>
+        <td align="center" style="padding:32px 14px;">
+          <!-- Khung email -->
+          <table
+            role="presentation"
+            width="100%"
+            cellspacing="0"
+            cellpadding="0"
+            border="0"
+            style="
+                       width:100%;
+                       max-width:620px;
+                       background:#ffffff;
+                       border:1px solid #dcede0;
+                       border-radius:24px;
+                       overflow:hidden;
+                       box-shadow:0 18px 50px rgba(16,24,40,0.08);
+                   "
+          >
+            <tr>
+              <td style="padding:24px 34px 0;background:#ffffff;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td valign="middle">
+                      <div
+                        style="
+                                    font-family:Arial,'Helvetica Neue',sans-serif;
+                                    font-size:15px;
+                                    font-weight:700;
+                                    letter-spacing:1.5px;
+                                    color:#101828;
+                                "
+                      >
+                        VYART
+                      </div>
+                      <div
+                        style="
+                                    margin-top:1px;
+                                    font-size:11px;
+                                    color:#8a9a90;
+                                "
+                      >
+                        Máy ảnh &amp; Phụ kiện chính hãng
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Banner xác nhận thanh toán -->
+            <tr>
+              <td style="padding:26px 28px 22px;background-color:#ffffff;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#166534" style="width:100%;background-color:#166534;border-radius:14px;overflow:hidden;">
+                  <tr>
+                    <td aria-hidden="true" height="11" style="height:11px;font-size:0;line-height:0;background-image:radial-gradient(circle at center top,#ffffff 10px,transparent 11px);background-repeat:repeat-x;background-position:center top;background-size:40px 11px;">&nbsp;</td>
+                  </tr>
+                  <tr>
+                    <td align="center" bgcolor="#166534" style="padding:16px 12px;background-color:#166534;text-align:center;">
+                      <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto;">
+                        <tr>
+                          <td align="center" valign="middle" width="42" height="42" bgcolor="#ffffff" style="width:42px;height:42px;border-radius:50%;background-color:#ffffff;color:#166534;font-size:22px;font-weight:700;line-height:42px;">
+                            &#10003;
+                          </td>
+                        </tr>
+                      </table>
+                      <p style="margin:12px 0 4px;color:#d7f2df;font-size:14px;line-height:20px;font-weight:700;text-align:center;">Thanh toán thành công</p>
+                      <p style="margin:0;color:#ffffff;font-size:34px;line-height:42px;font-weight:700;text-align:center;">{{{AMOUNT}}}</p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td aria-hidden="true" height="11" style="height:11px;font-size:0;line-height:0;background-image:radial-gradient(circle at center bottom,#ffffff 10px,transparent 11px);background-repeat:repeat-x;background-position:center bottom;background-size:40px 11px;">&nbsp;</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Lời cảm ơn -->
+            <tr>
+              <td style="padding:6px 34px 4px;">
+                <p
+                  style="
+                            margin:0;
+                            color:#101828;
+                            font-size:17px;
+                            font-style:italic;
+                            font-family:Georgia,'Times New Roman',serif;
+                        "
+                >
+                  Cảm ơn bạn, <strong style="font-style:italic;">{{{CUSTOMER_NAME}}}</strong>!
+                </p>
+
+                <p
+                  style="
+                            margin:10px 0 0;
+                            color:#667085;
+                            font-size:14px;
+                            line-height:1.7;
+                        "
+                >
+                  VYART chân thành cảm ơn bạn đã tin tưởng mua sắm máy ảnh, phụ kiện và dịch vụ Photo Booth tại cửa hàng.
+                  Khoản thanh toán cho đơn hàng của bạn đã được xác nhận thành công.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Tiêu đề đơn hàng -->
+            <tr>
+              <td style="padding:22px 34px 12px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td
+                      style="
+                                    color:#166534;
+                                    font-size:12px;
+                                    font-weight:700;
+                                    letter-spacing:1.4px;
+                                    text-transform:uppercase;
+                                "
+                    >
+                      Thông tin đơn hàng
+                    </td>
+
+                    <td
+                      align="right"
+                      style="
+                                    color:#98a2b3;
+                                    font-size:12px;
+                                "
+                    >
+                      {{{ORDER_CODE}}}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Chi tiết đơn hàng -->
+            <tr>
+              <td style="padding:0 34px 20px;">
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellspacing="0"
+                  cellpadding="0"
+                  style="
+                                   width:100%;
+                                   background:#f5faf6;
+                                   border:1px solid #d9ecdd;
+                                   border-radius:18px;
+                               "
+                >
+                  <tr>
+                    <td style="padding:21px 20px 9px;color:#667085;font-size:13px;">Khách hàng</td>
+                    <td align="right" style="padding:21px 20px 9px;color:#101828;font-size:14px;font-weight:700;">
+                      {{{CUSTOMER_NAME}}}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td style="padding:9px 20px;color:#667085;font-size:13px;">Sản phẩm</td>
+                    <td align="right" style="padding:9px 20px;color:#101828;font-size:14px;font-weight:700;">
+                      {{{PRODUCT_NAME}}}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td style="padding:9px 20px;color:#667085;font-size:13px;">Số lượng</td>
+                    <td align="right" style="padding:9px 20px;color:#101828;font-size:14px;font-weight:700;">
+                      {{{QUANTITY}}}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td style="padding:9px 20px;color:#667085;font-size:13px;">Số điện thoại</td>
+                    <td align="right" style="padding:9px 20px;color:#101828;font-size:14px;font-weight:700;">
+                      {{{CUSTOMER_PHONE}}}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td style="padding:9px 20px;color:#667085;font-size:13px;">Phương thức thanh toán</td>
+                    <td align="right" style="padding:9px 20px;color:#101828;font-size:14px;font-weight:700;">
+                      {{{PAYMENT_METHOD}}}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td style="padding:9px 20px;color:#667085;font-size:13px;">Thời gian thanh toán</td>
+                    <td align="right" style="padding:9px 20px;color:#101828;font-size:14px;font-weight:700;">
+                      {{{PAID_AT}}}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td colspan="2" style="padding:10px 20px 0;">
+                      <div style="height:1px;background:#d9ecdd;"></div>
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td
+                      style="
+                                    padding:17px 20px 22px;
+                                    color:#166534;
+                                    font-size:15px;
+                                    font-weight:700;
+                                "
+                    >
+                      Tổng thanh toán
+                    </td>
+
+                    <td
+                      align="right"
+                      style="
+                                    padding:17px 20px 22px;
+                                    color:#166534;
+                                    font-size:23px;
+                                    font-weight:700;
+                                "
+                    >
+                      {{{AMOUNT}}}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Trạng thái thanh toán -->
+            <tr>
+              <td style="padding:5px 34px 22px;">
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellspacing="0"
+                  cellpadding="0"
+                  style="
+                                   width:100%;
+                                   border:1px solid #bfe3c9;
+                                   border-radius:16px;
+                                   background:#f1fbf3;
+                               "
+                >
+                  <tr>
+                    <td width="52" align="center" style="padding:18px 0 18px 18px;">
+                      <div
+                        style="
+                                        width:34px;
+                                        height:34px;
+                                        border-radius:50%;
+                                        background:#166534;
+                                        color:#ffffff;
+                                        font-size:21px;
+                                        font-weight:700;
+                                        line-height:34px;
+                                        text-align:center;
+                                    "
+                      >
+                        ✓
+                      </div>
+                    </td>
+
+                    <td style="padding:17px 18px;">
+                      <div
+                        style="
+                                        color:#166534;
+                                        font-size:14px;
+                                        font-weight:700;
+                                    "
+                      >
+                        Đã xác nhận thanh toán
+                      </div>
+
+                      <div
+                        style="
+                                        margin-top:4px;
+                                        color:#4f7563;
+                                        font-size:12px;
+                                        line-height:1.5;
+                                    "
+                      >
+                        Đơn hàng đã được cập nhật trạng thái thành công và đang được chuẩn bị giao đến bạn.
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Lưu ý -->
+            <tr>
+              <td style="padding:0 34px 32px;">
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellspacing="0"
+                  cellpadding="0"
+                  style="
+                                   width:100%;
+                                   background:#fff7ec;
+                                   border:1px solid #f8dfbb;
+                                   border-radius:16px;
+                               "
+                >
+                  <tr>
+                    <td style="padding:18px 20px;">
+                      <div
+                        style="
+                                        color:#b54708;
+                                        font-size:13px;
+                                        font-weight:700;
+                                    "
+                      >
+                        Lưu ý
+                      </div>
+
+                      <div
+                        style="
+                                        margin-top:7px;
+                                        color:#78552e;
+                                        font-size:13px;
+                                        line-height:1.65;
+                                    "
+                      >
+                        Vui lòng lưu lại email để đối chiếu đơn hàng và bảo hành thiết bị khi cần. Nếu thông tin trên
+                        đơn hàng chưa chính xác, hãy trả lời trực tiếp email này để được hỗ trợ.
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Chữ ký -->
+            <tr>
+              <td style="padding:5px 34px 36px;">
+                <p
+                  style="
+                            margin:0;
+                            color:#667085;
+                            font-size:14px;
+                            line-height:1.7;
+                        "
+                >
+                  Một lần nữa, cảm ơn bạn đã đồng hành cùng VYART.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td
+                align="center"
+                style="
+                        padding:19px 24px;
+                        border-top:1px solid #dcede0;
+                        background:#fafffb;
+                        color:#98a2b3;
+                        font-size:11px;
+                        line-height:1.65;
+                    "
+              >
+                Đây là email giao dịch được gửi tự động sau khi đơn hàng được xác nhận thanh toán.
+                <br />
+                VYART · Máy ảnh &amp; Phụ kiện chính hãng
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

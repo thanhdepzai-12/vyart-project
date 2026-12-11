@@ -49,12 +49,11 @@ export default function PhotoBooth() {
       <section className="pb-aura-hero">
         <div className="container pb-aura-stage">
           <div className="pb-aura-center-copy">
-            <h1 className="pb-wordmark" aria-label="MYFCam Photo Booth Studio">
-              photobooth
+            <h1 className="pb-wordmark" aria-label="Buồng chụp ảnh VYART">
+              Chụp ảnh
             </h1>
             <p className="pb-aura-subtitle">
-              Chọn 1 trong 3 khung ảnh bên dưới hoặc nhấn START để bắt đầu chụp ngay trên trình
-              duyệt.
+              Chọn một khung bên dưới hoặc bấm Bắt đầu chụp để mở buồng chụp trên trình duyệt.
             </p>
             <div className="pb-start-wrap">
               <button
@@ -63,17 +62,17 @@ export default function PhotoBooth() {
                 onClick={handleStartCapture}
                 disabled={loading && frames.length === 0}
               >
-                <span>START</span>
+                <span>Bắt đầu chụp</span>
                 <Icon name="circle-play" />
               </button>
             </div>
           </div>
 
           {loading ? (
-            <Loader text="Đang tải khung ảnh Photo Booth..." />
+            <Loader text="Đang tải khung ảnh…" />
           ) : error ? (
             <div className="empty-state" role="alert">
-              <p>{error.message || 'Không thể tải danh sách khung ảnh từ máy chủ.'}</p>
+              <p>{error.message || 'Chưa tải được khung ảnh. Hãy thử tải lại.'}</p>
               <button
                 type="button"
                 className="btn btn-outline"
@@ -83,7 +82,7 @@ export default function PhotoBooth() {
               </button>
             </div>
           ) : (
-            <div className="pb-three-frames" aria-label="Chọn 3 khung ảnh Photo Booth">
+            <div className="pb-three-frames" aria-label="Chọn khung ảnh">
               {threeShowcaseFrames.map((frame) => {
                 const photoCount = getRequiredPhotoCount(frame);
                 return (

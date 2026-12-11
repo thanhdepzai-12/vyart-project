@@ -51,7 +51,7 @@ function TagBarcode({ code }) {
         <rect x="57" y="0" width="2.2" height="22" fill="#111" />
         <rect x="61" y="0" width="3" height="22" fill="#111" />
       </svg>
-      <span className="mfc-tag-barcode-num">{digits || 'MYFCAM'}</span>
+      <span className="mfc-tag-barcode-num">{digits || 'VYART'}</span>
     </span>
   );
 }
@@ -64,6 +64,8 @@ export const ProductCard = memo(function ProductCard({
   priority = false,
 }) {
   const hasDiscount = Number(item.oldPrice) > Number(item.currentPrice ?? 0);
+  const featured = item.isBestSeller && !item.isOutOfStock;
+  const badge = featured ? 'Nổi bật' : hasDiscount && !item.isOutOfStock ? 'Giảm giá' : null;
 
   return (
     <Link
@@ -77,7 +79,7 @@ export const ProductCard = memo(function ProductCard({
     >
       {item.isOutOfStock && (
         <div className="out-of-stock-overlay">
-          <span className="status-tag status-red">HẾT HÀNG</span>
+          <span className="status-tag status-red">TẠM HẾT HÀNG</span>
         </div>
       )}
       {!shelf && <div className={spotlight} />}
@@ -139,11 +141,11 @@ export const ProductCard = memo(function ProductCard({
                     {currency(item.oldPrice)}
                   </del>
                 )}
-                {meta && (
+                {meta && badge && (
                   <span
-                    className={`status-tag meta-tag mfc-tag-badge ${item.isBestSeller && !item.isOutOfStock ? 'is-best' : 'is-sale'}`}
+                    className={`status-tag meta-tag mfc-tag-badge ${featured ? 'is-best' : 'is-sale'}`}
                   >
-                    {item.isBestSeller && !item.isOutOfStock ? 'BEST SELLER' : 'MEGA SALE'}
+                    {badge}
                   </span>
                 )}
               </div>
@@ -155,11 +157,11 @@ export const ProductCard = memo(function ProductCard({
           <div className="product-title">{item.title}</div>
           {meta && (
             <div className="product-meta">
-              <span
-                className={`status-tag meta-tag ${item.isBestSeller && !item.isOutOfStock ? 'status-gold gold-tag' : 'status-red red-tag'}`}
-              >
-                {item.isBestSeller && !item.isOutOfStock ? 'BEST SELLER' : 'MEGA SALE'}
-              </span>
+              {badge && (
+                <span className={`status-tag meta-tag ${featured ? 'status-gold gold-tag' : 'status-red red-tag'}`}>
+                  {badge}
+                </span>
+              )}
               <span className="meta-sold">Đã bán: {Number(item.purchases || 0)}</span>
             </div>
           )}
@@ -222,11 +224,11 @@ export function ProductShelfWall({
 
 export function FeaturedCameras() {
   const { items, loading, error } = useStoreProducts('products', { sort: 'bestseller' });
-  if (loading) return <Loader text="Đang tải máy ảnh..." />;
+  if (loading) return <Loader text="Đang tải máy ảnh…" />;
   if (error) return <ErrorMessage error={error} />;
   const best = items.filter((item) => item.isBestSeller);
   const featured = best.concat(items.filter((item) => !item.isBestSeller)).slice(0, 8);
-  if (!featured.length) return <Empty>Chưa có sản phẩm nào.</Empty>;
+  if (!featured.length) return <Empty>Chưa có máy ảnh để hiển thị.</Empty>;
   return <ProductShelfWall items={featured} featured />;
 }
 export function FeaturedAccessories() {
@@ -238,7 +240,7 @@ export function FeaturedAccessories() {
       <div className="container">
         <div className="slider-header">
           <h2 id="featured-gear-title" className="section-title">
-            FEATURED GEAR
+            Phụ kiện nổi bật
           </h2>
         </div>
         {loading ? (
@@ -246,7 +248,7 @@ export function FeaturedAccessories() {
         ) : error ? (
           <ErrorMessage error={error} />
         ) : !featured.length ? (
-          <Empty>Chưa có phụ kiện.</Empty>
+          <Empty>Chưa có phụ kiện để hiển thị.</Empty>
         ) : (
           <ShelfCarousel items={featured} trackId="featured-gear-track" label="Phụ kiện" />
         )}
@@ -327,7 +329,7 @@ export function RelatedProducts({ type, productId, categoryId }) {
     <section className="container pdp-related" aria-labelledby="pdp-related-title">
       <h2 id="pdp-related-title">Sản phẩm tương tự</h2>
       {loading ? (
-        <Loader text="Đang tải sản phẩm tương tự..." />
+        <Loader text="Đang tải sản phẩm tương tự…" />
       ) : error ? (
         <ErrorMessage error={error} />
       ) : (
@@ -370,9 +372,9 @@ export function SortSelect({ value, onChange }) {
       onChange={(event) => onChange(event.target.value)}
     >
       <option value="default">Mặc định</option>
-      <option value="price-asc">Giá: Thấp đến Cao</option>
-      <option value="price-desc">Giá: Cao đến Thấp</option>
-      <option value="purchases">Lượt mua: Nhiều nhất</option>
+      <option value="price-asc">Giá thấp đến cao</option>
+      <option value="price-desc">Giá cao đến thấp</option>
+      <option value="purchases">Nhiều lượt mua nhất</option>
     </select>
   );
 }
@@ -439,7 +441,7 @@ export function CatalogGrid({
 
   if (!hasLoadedOnce && loading) return <Loader />;
   if (error && !hasLoadedOnce) return <ErrorMessage error={error} />;
-  const emptyMessage = <Empty>Chưa có sản phẩm phù hợp với bộ lọc hiện tại.</Empty>;
+  const emptyMessage = <Empty>Không tìm thấy sản phẩm phù hợp. Bạn có thể đổi từ khóa hoặc bộ lọc.</Empty>;
   if (!activeItems.length && !keepShelfLayout) {
     return emptyMessage;
   }

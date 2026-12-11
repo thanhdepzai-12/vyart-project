@@ -12,11 +12,6 @@ export function isCatalogResource(path) {
     !/^\/products\/version(?:\?|$)/.test(path || '');
 }
 
-export function isProductCatalogPath(path) {
-  return /^\/products(?:\/[^/?]+)?(?:\?|$)/.test(path || '') &&
-    !/^\/products\/version(?:\?|$)/.test(path || '');
-}
-
 function getStorage() {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;
@@ -180,10 +175,6 @@ export function clearPersistedCatalog(path = null) {
     delete envelope.entries[path];
     writeEnvelope(envelope);
   }
-}
-
-export function readPersistedCatalogVersion() {
-  return readEnvelope().version;
 }
 
 /**

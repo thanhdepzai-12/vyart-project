@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Field, Overlay } from '../../components/UI';
+import { Field, Icon, Overlay } from '../../components/UI';
+import FileUpload from '../../components/FileUpload';
 import Pagination from '../../components/Pagination';
 import useApiResource from '../../hooks/useApiResource';
 import { productsPath } from '../../services/commerceService';
@@ -12,7 +13,7 @@ import {
   formValues,
   optionalNumber,
   Records,
-  useAccess,
+  useAdminAccess,
   useAdminAction,
 } from './shared';
 
@@ -24,7 +25,7 @@ function showCatalogImageFallback({ currentTarget: image }) {
 }
 
 export default function LaravelCatalogPanel({ type }) {
-  const can = useAccess();
+  const isAdmin = useAdminAccess();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState(null);
@@ -49,7 +50,7 @@ export default function LaravelCatalogPanel({ type }) {
         <button className={dashButton} type="submit">
           Tìm sản phẩm
         </button>
-        {can('catalog.manage') && (
+        {isAdmin && (
           <button
             className={dashPrimary}
             type="button"
@@ -78,13 +79,13 @@ export default function LaravelCatalogPanel({ type }) {
                 <strong>{item.title}</strong>
                 <p>
                   {item.sku} ·{' '}
-                  {item.currentPrice === null ? 'Chỉ cho thuê' : currency(item.currentPrice)} · Tồn
+                  {item.currentPrice === null ? 'Chưa có giá bán' : currency(item.currentPrice)} · Tồn
                   kho {item.stock ?? '—'}
                 </p>
               </div>
             </div>
             <div className="mfc-commerce-actions">
-              {can('catalog.manage') && (
+              {isAdmin && (
                 <button
                   className={dashButton}
                   onClick={() => setEditor({ id: item.id, kind: 'product' })}
@@ -92,7 +93,7 @@ export default function LaravelCatalogPanel({ type }) {
                   Sửa sản phẩm
                 </button>
               )}
-              {can('inventory.manage') && (
+              {isAdmin && (
                 <button
                   className={dashButton}
                   onClick={() => setEditor({ id: item.id, kind: 'inventory' })}
@@ -100,7 +101,7 @@ export default function LaravelCatalogPanel({ type }) {
                   Quản lý kho
                 </button>
               )}
-              {can('catalog.manage') && (
+              {isAdmin && (
                 <button
                   type="button"
                   className="dash-button danger"
@@ -124,7 +125,9 @@ export default function LaravelCatalogPanel({ type }) {
                 ? 'Sửa sản phẩm'
                 : 'Thêm sản phẩm'
           }
-          className="dash-dialog"
+          className={
+            editor.kind === 'inventory' ? 'dash-dialog dash-inventory-dialog' : 'dash-dialog'
+          }
           close={() => setEditor(null)}
         >
           <CatalogEditor
@@ -172,7 +175,6 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
   const units = useApiResource(editor.kind === 'inventory' && path ? path + '/units' : null, {
     keepPreviousData: true,
   });
-  const can = useAccess();
   const { busy, run } = useAdminAction(() => {
     reload();
     product.reload();
@@ -190,82 +192,18 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
   if (product.loading || categories.loading || brands.loading)
     return <p role="status">Đang tải…</p>;
 
-  if (editor.kind === 'inventory')
+  if (editor.kind === 'inventory') {
     return (
-      <div className="dash-form">
-        <p>Tồn kho {item.stock}</p>
-        {item.rental_price ? (
-          <form
-            onSubmit={(event) => {
-              const body = formValues(event);
-              void run(path + '/units', 'POST', body);
-            }}
-          >
-            <Field label="Mã thiết bị hoặc serial" name="serial" maxLength={100} required />
-            <button className={dashPrimary} disabled={busy}>
-              Thêm thiết bị
-            </button>
-          </form>
-        ) : (
-          <form
-            onSubmit={(event) => {
-              const body = formValues(event);
-              void run(path + '/stock', 'POST', { ...body, delta: Number(body.delta) });
-            }}
-          >
-            <Field
-              label="Số lượng thay đổi (+ nhập, − xuất)"
-              name="delta"
-              type="number"
-              step="1"
-              required
-            />
-            <Field label="Lý do" name="reason" maxLength={191} required />
-            <button className={dashPrimary} disabled={busy}>
-              Ghi nhận nhập/xuất
-            </button>
-          </form>
-        )}
-        <h3>Thiết bị</h3>
-        <Records resource={units} empty="Chưa có mã thiết bị.">
-          {(unit) => (
-            <div key={unit.id} className="mfc-admin-record">
-              <span>
-                {unit.serial} ·{' '}
-                {unit.status === 'available'
-                  ? 'Sẵn sàng'
-                  : unit.status === 'maintenance'
-                    ? 'Bảo trì'
-                    : 'Đã giữ bán hoặc đã bán'}
-              </span>
-              {can('rentals.manage') && ['available', 'maintenance'].includes(unit.status) && (
-                <button
-                  type="button"
-                  className={dashButton}
-                  disabled={busy}
-                  onClick={() =>
-                    void run(path + '/units/' + unit.id + '/maintenance', 'PATCH', {
-                      maintenance: unit.status === 'available',
-                    })
-                  }
-                >
-                  {unit.status === 'available' ? 'Đưa vào bảo trì' : 'Kết thúc bảo trì'}
-                </button>
-              )}
-            </div>
-          )}
-        </Records>
-        <h3>Lịch sử kho</h3>
-        <Records resource={history} empty="Chưa có biến động kho.">
-          {(row) => (
-            <p key={row.id}>
-              {formatDate(row.created_at)} · {row.delta > 0 ? '+' : ''}
-              {row.delta} · {row.reason} · Tồn {row.stock_after}
-            </p>
-          )}
-        </Records>
-      </div>
+      <InventoryManager
+        item={item}
+        path={path}
+        units={units}
+        history={history}
+        busy={busy}
+        run={run}
+      />
     );
+  }
 
   const categoryOptions = (categories.data || []).filter(
     (row) => row.collection_type === type || row.id === item?.category_id,
@@ -283,8 +221,6 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             brand_id: optionalNumber(form.brand_id),
             sale_price: optionalNumber(form.sale_price),
             old_price: optionalNumber(form.old_price),
-            rental_price: optionalNumber(form.rental_price),
-            rental_deposit: Number(form.rental_deposit),
             low_stock_threshold: Number(form.low_stock_threshold),
             is_active: Boolean(form.is_active),
             is_featured: Boolean(form.is_featured),
@@ -382,20 +318,6 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             defaultValue={item?.oldPrice ?? ''}
           />
           <Field
-            label="Giá thuê mỗi ngày (VND)"
-            name="rental_price"
-            type="number"
-            min="1"
-            defaultValue={item?.rental_price ?? ''}
-          />
-          <Field
-            label="Tiền cọc (VND)"
-            name="rental_deposit"
-            type="number"
-            min="0"
-            defaultValue={item?.rental_deposit ?? 0}
-          />
-          <Field
             label="Ngưỡng cảnh báo kho"
             name="low_stock_threshold"
             type="number"
@@ -421,11 +343,13 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             .join('\n')}
         />
         {!path && (
-          <Field
+          <FileUpload
             label="Ảnh sản phẩm (không bắt buộc)"
             name="image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            formats="JPG, PNG hoặc WebP"
+            limitMb={8}
+            disabled={busy}
           />
         )}
         <label>
@@ -455,16 +379,19 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
       {path && (
         <form
           className="mfc-admin-record"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
-            void run(path + '/images', 'POST', new FormData(event.currentTarget));
+            const form = event.currentTarget;
+            if (await run(path + '/images', 'POST', new FormData(form))) form.reset();
           }}
         >
-          <Field
+          <FileUpload
             label="Ảnh sản phẩm"
             name="image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            formats="JPG, PNG hoặc WebP"
+            limitMb={8}
+            disabled={busy}
             required
           />
           <label>
@@ -475,6 +402,239 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
           </button>
         </form>
       )}
+    </div>
+  );
+}
+
+const QUICK_DELTAS = [1, 5, 10, -1, -5];
+const UNIT_STATUS = {
+  available: { tone: 'ok', label: 'Sẵn sàng' },
+  maintenance: { tone: 'warning', label: 'Bảo trì' },
+  sale_reserved: { tone: 'warning', label: 'Đang giữ hàng' },
+  sold: { tone: 'muted', label: 'Đã bán' },
+};
+
+function InventoryManager({ item, path, units, history, busy, run }) {
+  const [delta, setDelta] = useState('');
+  const [reason, setReason] = useState('');
+
+  const stock = Number(item.stock ?? 0);
+  const threshold = Number(item.low_stock_threshold ?? 3);
+  const stockState =
+    stock <= 0
+      ? { tone: 'danger', label: 'Hết hàng' }
+      : stock <= threshold
+        ? { tone: 'warning', label: 'Sắp hết hàng' }
+        : { tone: 'ok', label: 'Sẵn sàng bán' };
+
+  const unitRows = units.data ?? [];
+  const historyRows = history.data ?? [];
+  const managedBySerial = item.rental_price != null || unitRows.length > 0;
+  const canAdjustStock = !managedBySerial && Array.isArray(units.data) && !busy;
+
+  async function handleStockSubmit(event) {
+    event.preventDefault();
+    if (!canAdjustStock) return;
+    if (await run(path + '/stock', 'POST', { delta: Number(delta), reason: reason.trim() })) {
+      setDelta('');
+      setReason('');
+    }
+  }
+
+  return (
+    <div className="dash-form mfc-inv">
+      <section className="mfc-inv-summary" aria-label="Tổng quan tồn kho sản phẩm">
+        <div className="mfc-inv-product">
+          <span className="dash-thumbnail mfc-inv-thumb">
+            <img
+              src={productImageSrc(item.img)}
+              srcSet={productImageSrcSet(item.img)}
+              sizes="56px"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={showCatalogImageFallback}
+            />
+          </span>
+          <div className="mfc-inv-product-meta">
+            <strong>{item.title}</strong>
+            <div className="mfc-inv-meta-line">
+              {item.sku && <span className="mfc-inv-sku">{item.sku}</span>}
+              <span>Ngưỡng cảnh báo: {threshold}</span>
+              {item.currentPrice !== null && item.currentPrice !== undefined && (
+                <span>{currency(item.currentPrice)}</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="mfc-inv-stock-box">
+          <span className="mfc-inv-stock-label">Tồn kho hiện tại</span>
+          <div className="mfc-inv-stock-row">
+            <strong className="mfc-inv-stock-value">{stock.toLocaleString('vi-VN')}</strong>
+            <span className={`mfc-inv-pill is-${stockState.tone}`}>{stockState.label}</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="mfc-inv-card" aria-labelledby="mfc-inv-adjust-heading">
+        <header className="mfc-inv-card-head">
+          <div>
+            <h3 id="mfc-inv-adjust-heading">Điều chỉnh tồn kho</h3>
+            <p>
+              {managedBySerial
+                ? 'Sản phẩm này đang được quản lý theo mã thiết bị.'
+                : 'Nhập số dương để nhập kho hoặc số âm để xuất kho, kèm lý do đối soát.'}
+            </p>
+          </div>
+        </header>
+
+        {!managedBySerial && (
+          <form className="mfc-inv-adjust-form" onSubmit={(event) => void handleStockSubmit(event)}>
+            <div className="mfc-inv-adjust-grid">
+              <div className="mfc-inv-delta-col">
+                <Field
+                  label="Số lượng thay đổi (+ nhập, − xuất)"
+                  name="delta"
+                  type="number"
+                  step="1"
+                  placeholder="VD: 10 hoặc -2"
+                  value={delta}
+                  onChange={(event) => setDelta(event.target.value)}
+                  required
+                />
+                <div className="mfc-inv-presets" role="group" aria-label="Chọn nhanh số lượng">
+                  {QUICK_DELTAS.map((step) => (
+                    <button
+                      key={step}
+                      type="button"
+                      className={`mfc-inv-preset${Number(delta) === step ? ' is-selected' : ''}${step > 0 ? ' is-in' : ' is-out'}`}
+                      aria-pressed={Number(delta) === step}
+                      onClick={() => setDelta(String(step))}
+                    >
+                      {step > 0 ? `+${step}` : step}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Field
+                label="Lý do"
+                name="reason"
+                placeholder="VD: Nhập lô hàng mới, kiểm kê thực tế..."
+                maxLength={191}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                required
+              />
+            </div>
+            <div className="mfc-inv-form-actions">
+              <span className="mfc-inv-preview-note">
+                {delta !== '' && Number.isInteger(Number(delta)) && Number(delta) !== 0
+                  ? `Tồn kho sau điều chỉnh: ${(stock + Number(delta)).toLocaleString('vi-VN')}`
+                  : 'Mọi thao tác nhập/xuất đều được lưu vào lịch sử kho bên dưới.'}
+              </span>
+              <button type="submit" className={dashPrimary} disabled={!canAdjustStock}>
+                <Icon name="check" /> Ghi nhận nhập/xuất
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+
+      <section className="mfc-inv-card" aria-labelledby="mfc-inv-units-heading">
+        <header className="mfc-inv-card-head">
+          <div>
+            <h3 id="mfc-inv-units-heading">Thiết bị</h3>
+            <p>Danh sách mã serial gắn với sản phẩm.</p>
+          </div>
+          <span className="mfc-inv-count">{unitRows.length} mã</span>
+        </header>
+        {units.loading && !unitRows.length ? (
+          <p className="mfc-inv-empty" role="status">
+            Đang tải danh sách thiết bị…
+          </p>
+        ) : units.error ? (
+          <p className="dash-error-note" role="alert">
+            {units.error.message}
+          </p>
+        ) : !unitRows.length ? (
+          <div className="mfc-inv-empty">Chưa có mã thiết bị.</div>
+        ) : (
+          <div
+            className={`mfc-inv-unit-list${units.refreshing ? ' dash-refreshing' : ''}`}
+            aria-busy={units.refreshing || undefined}
+          >
+            {unitRows.map((unit) => {
+              const status = UNIT_STATUS[unit.status] ?? { tone: 'muted', label: 'Chưa rõ trạng thái' };
+              return (
+                <div key={unit.id} className="mfc-inv-unit-row">
+                  <div className="mfc-inv-unit-info">
+                    <code className="mfc-inv-serial">{unit.serial}</code>
+                    <span className={`mfc-inv-pill is-${status.tone}`}>{status.label}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="mfc-inv-card" aria-labelledby="mfc-inv-history-heading">
+        <header className="mfc-inv-card-head">
+          <div>
+            <h3 id="mfc-inv-history-heading">Lịch sử kho</h3>
+            <p>Theo dõi chi tiết từng lượt nhập kho, xuất bán và hoàn kho.</p>
+          </div>
+          <span className="mfc-inv-count">{historyRows.length} lượt</span>
+        </header>
+        {history.loading && !historyRows.length ? (
+          <p className="mfc-inv-empty" role="status">
+            Đang tải lịch sử kho…
+          </p>
+        ) : history.error ? (
+          <p className="dash-error-note" role="alert">
+            {history.error.message}
+          </p>
+        ) : !historyRows.length ? (
+          <div className="mfc-inv-empty">Chưa có biến động kho.</div>
+        ) : (
+          <div
+            className={`mfc-inv-ledger-wrap${history.refreshing ? ' dash-refreshing' : ''}`}
+            aria-busy={history.refreshing || undefined}
+          >
+            <table className="mfc-inv-ledger">
+              <thead>
+                <tr>
+                  <th scope="col">Ngày</th>
+                  <th scope="col">Biến động</th>
+                  <th scope="col">Lý do</th>
+                  <th scope="col" className="is-num">
+                    Tồn sau
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyRows.map((row) => {
+                  const positive = Number(row.delta) > 0;
+                  return (
+                    <tr key={row.id}>
+                      <td className="mfc-inv-col-date">{formatDate(row.created_at)}</td>
+                      <td className="mfc-inv-col-delta">
+                        <span className={`mfc-inv-delta-badge ${positive ? 'is-in' : 'is-out'}`}>
+                          {positive ? `+${row.delta}` : row.delta}
+                        </span>
+                      </td>
+                      <td className="mfc-inv-col-reason">{row.reason}</td>
+                      <td className="mfc-inv-col-stock is-num">
+                        {Number(row.stock_after ?? 0).toLocaleString('vi-VN')}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

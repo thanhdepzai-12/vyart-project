@@ -13,6 +13,7 @@ class PhotoResource extends JsonResource
         $storage = app(PhotoBoothStorageService::class);
         $ttl = (int) config('photobooth.limits.presigned_url_ttl_minutes', 15);
         $snapshot = $this->relationLoaded('session') ? $this->session?->frame_config_snapshot : null;
+        $thumbnail = $storage->resultThumbnailKey($this->object_key);
 
         return [
             'id' => $this->id,
@@ -23,6 +24,7 @@ class PhotoResource extends JsonResource
             'width' => (int) $this->width,
             'height' => (int) $this->height,
             'preview_url' => $storage->temporaryPrivateUrl($this->object_key, $ttl),
+            'thumbnail_url' => $thumbnail ? $storage->temporaryPrivateUrl($thumbnail, $ttl) : null,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

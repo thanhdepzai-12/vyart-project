@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\PhotoBoothFrame;
 use App\Models\PhotoBoothFrameCategory;
 use App\Models\User;
+use App\Services\PhotoBooth\PhotoBoothStorageService;
 use Database\Seeders\PhotoBoothSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -18,6 +19,30 @@ class PhotoBoothSessionAndGalleryTest extends TestCase
     use RefreshDatabase;
 
     private PhotoBoothFrame $activeFrame;
+
+    public function test_new_web_results_can_use_private_desktop_r2_while_legacy_photos_keep_their_disk(): void
+    {
+        Storage::fake('local');
+        Storage::fake('r2_desktop_photos');
+        config([
+            'photobooth.disks.private' => 'local',
+            'photobooth.disks.new_results_on_desktop_r2' => true,
+        ]);
+        $service = app(PhotoBoothStorageService::class);
+        $original = $this->makeResultPng('result.png');
+        $oldKey = 'photobooth/results/legacy.png';
+        Storage::disk('local')->put($oldKey, file_get_contents($original->getRealPath()));
+
+        $saved = $service->storeResultPhoto($original, []);
+        $this->assertStringStartsWith('photobooth/website-results/', $saved['object_key']);
+        Storage::disk('r2_desktop_photos')->assertExists($saved['object_key']);
+        Storage::disk('r2_desktop_photos')->assertExists($service->resultThumbnailKey($saved['object_key']));
+        $this->assertSame('image/png', getimagesizefromstring($service->exportPrivatePhoto($oldKey, 'png'))['mime']);
+        $this->assertSame('image/jpeg', getimagesizefromstring($service->exportPrivatePhoto($saved['object_key'], 'jpeg'))['mime']);
+        $service->deletePrivate($saved['object_key']);
+        Storage::disk('r2_desktop_photos')->assertMissing($saved['object_key']);
+        Storage::disk('local')->assertExists($oldKey);
+    }
 
     protected function setUp(): void
     {
@@ -102,8 +127,15 @@ class PhotoBoothSessionAndGalleryTest extends TestCase
             ->assertJsonPath('data.height', 1800);
 
         $photoId = $saveRes->json('data.id');
-        $storedFiles = Storage::disk('r2_private')->allFiles('photobooth/results');
+        $storedFiles = Storage::disk('r2_private')->files('photobooth/results');
         $this->assertCount(1, $storedFiles);
+        $this->assertStringEndsWith('.webp', $storedFiles[0]);
+        $master = Storage::disk('r2_private')->get($storedFiles[0]);
+        $this->assertSame('VP8L', substr($master, 12, 4));
+        $this->assertSame('image/webp', getimagesizefromstring($master)['mime']);
+        $thumbnailKey = dirname($storedFiles[0]).'/thumbnails/'.basename($storedFiles[0]);
+        $thumbnail = getimagesizefromstring(Storage::disk('r2_private')->get($thumbnailKey));
+        $this->assertSame([150, 450, 'image/webp'], [$thumbnail[0], $thumbnail[1], $thumbnail['mime']]);
 
         // 7. Owner can list, view, and get temporary download URL
         $this->getJson('/api/v1/profile/photos')
@@ -117,6 +149,13 @@ class PhotoBoothSessionAndGalleryTest extends TestCase
         $this->getJson("/api/v1/profile/photos/{$photoId}/download")
             ->assertOk()
             ->assertJsonStructure(['success', 'data' => ['download_url', 'expires_in_minutes']]);
+        foreach (['png', 'jpeg'] as $format) {
+            $url = $this->getJson("/api/v1/profile/photos/{$photoId}/download?format={$format}")
+                ->assertOk()->json('data.download_url');
+            $download = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/'.$format);
+            $image = getimagesizefromstring($download->getContent());
+            $this->assertSame([600, 1800, 'image/'.$format], [$image[0], $image[1], $image['mime']]);
+        }
 
         // 8. Another customer CANNOT view, download, or delete owner's private photo
         Sanctum::actingAs($otherCustomer);
@@ -142,6 +181,7 @@ class PhotoBoothSessionAndGalleryTest extends TestCase
         Sanctum::actingAs($owner);
         $this->deleteJson("/api/v1/profile/photos/{$photoId}")->assertNoContent();
         Storage::disk('r2_private')->assertMissing($storedFiles[0]);
+        Storage::disk('r2_private')->assertMissing($thumbnailKey);
     }
 
     public function test_inactive_frame_cannot_start_new_session(): void

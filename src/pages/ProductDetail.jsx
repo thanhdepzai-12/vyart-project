@@ -89,18 +89,18 @@ export default function ProductDetail() {
   if (!id)
     return (
       <div className="empty-state">
-        <p>Thiếu mã sản phẩm.</p>
+        <p>Liên kết thiếu mã sản phẩm.</p>
         <Link className="btn btn-gold" to="/products">
           Xem sản phẩm
         </Link>
       </div>
     );
-  if (loading && !item) return <Loader text="Đang tải chi tiết sản phẩm..." />;
+  if (loading && !item) return <Loader text="Đang tải chi tiết sản phẩm…" />;
   if (error && error.status !== 404 && !item) return <ErrorMessage error={error} />;
   if (!item)
     return (
       <div className="empty-state">
-        <p>Sản phẩm không tồn tại.</p>
+        <p>Không tìm thấy sản phẩm này.</p>
         <Link className="btn btn-gold" to="/products">
           Xem sản phẩm
         </Link>
@@ -139,7 +139,7 @@ export default function ProductDetail() {
               <div className="pdp-availability">
                 {forSale && (
                   <span className={item.isOutOfStock ? 'is-unavailable' : 'is-available'}>
-                    {item.isOutOfStock ? 'Hết hàng' : 'Còn hàng'}
+                    {item.isOutOfStock ? 'Tạm hết hàng' : 'Còn hàng'}
                   </span>
                 )}
                 {item.purchases > 0 && <span>Đã bán {Number(item.purchases)}</span>}
@@ -154,7 +154,7 @@ export default function ProductDetail() {
                   disabled={item.isOutOfStock}
                   onClick={() => addToCart(item)}
                 >
-                  <Icon name="cart-plus" /> THÊM VÀO GIỎ
+                  <Icon name="cart-plus" /> Thêm vào giỏ
                 </button>
                 <button
                   type="button"
@@ -165,7 +165,7 @@ export default function ProductDetail() {
                     navigate('/checkout');
                   }}
                 >
-                  <Icon name="credit-card" /> MUA NGAY
+                  <Icon name="credit-card" /> Mua ngay
                 </button>
               </div>
             )}

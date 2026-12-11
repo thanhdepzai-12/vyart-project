@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty, Icon, Loader, Overlay } from '../components/UI';
+import { ConfirmDialog, Empty, Icon, Loader, Overlay } from '../components/UI';
 import { useShop } from '../state/ShopContext';
 import { photoboothService } from '../services/photoboothService';
 import { formatDate } from '../utils/shop';
@@ -17,7 +17,10 @@ export default function ProfilePhotos() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [previewPhoto, setPreviewPhoto] = useState(null);
+  const [confirmDeletePhoto, setConfirmDeletePhoto] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const downloading = useRef(false);
+  const [downloadingId, setDownloadingId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,39 +43,48 @@ export default function ProfilePhotos() {
     return () => controller.abort();
   }, [page, revision]);
 
-  async function handleDownload(photo) {
+  async function handleDownload(photo, format) {
+    if (downloading.current) return;
+    downloading.current = true;
+    setDownloadingId(photo.id);
     try {
-      const res = await photoboothService.getProfilePhotoDownloadUrl(photo.id);
-      const url = res?.download_url || photo.preview_url;
-      if (!url) {
-        toast('Không tìm thấy liên kết tải ảnh.', 'error');
-        return;
-      }
+      const res = await photoboothService.getProfilePhotoDownloadUrl(photo.id, format);
+      if (!res?.download_url) throw new Error('Không tìm thấy liên kết tải ảnh.');
+      const response = await fetch(res.download_url, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Không thể chuẩn bị ảnh. Vui lòng thử lại.');
+      const blob = await response.blob();
+      if (blob.type !== 'image/' + format) throw new Error('Máy chủ trả về ảnh sai định dạng.');
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.download = `myfcam-photo-${photo.id}.${photo.mime_type === 'image/jpeg' ? 'jpg' : 'png'}`;
+      link.download = `myfcam-photo-${photo.id}.${format === 'jpeg' ? 'jpg' : 'png'}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       toast(err.message || 'Không thể tạo liên kết tải ảnh.', 'error');
+    } finally {
+      setDownloadingId(null);
+      downloading.current = false;
     }
   }
 
-  async function handleDelete(photo) {
-    if (!window.confirm('Bạn có chắc muốn xóa vĩnh viễn ảnh này khỏi thư viện cá nhân?')) {
-      return;
-    }
+  function handleDelete(photo) {
+    setConfirmDeletePhoto(photo);
+  }
+
+  async function performDelete(photo) {
     setDeletingId(photo.id);
     try {
       await photoboothService.deleteProfilePhoto(photo.id);
       setPhotos((prev) => prev.filter((item) => item.id !== photo.id));
       if (previewPhoto?.id === photo.id) setPreviewPhoto(null);
       toast('Đã xóa ảnh khỏi thư viện của bạn.', 'success');
+      return true;
     } catch (err) {
       toast(err.message || 'Không thể xóa ảnh.', 'error');
+      return false;
     } finally {
       setDeletingId(null);
     }
@@ -84,7 +96,7 @@ export default function ProfilePhotos() {
         <Link to="/photobooth/studio" className="btn btn-gold">
           <Icon name="camera" /> Chụp ảnh mới
         </Link>
-      </div>
+    </div>
 
       <p className="pb-privacy-banner">
         <Icon name="shield-halved" /> Mọi ảnh bạn lưu đều nằm trong vùng lưu trữ riêng tư. Đường dẫn
@@ -102,23 +114,22 @@ export default function ProfilePhotos() {
           >
             Thử lại
           </button>
-        </div>
+      </div>
       )}
       {loading && !hasLoaded ? (
-        <Loader text="Đang tải thư viện ảnh của bạn..." />
+        <Loader text="Đang tải thư viện ảnh…" />
       ) : !hasLoaded ? null : photos.length === 0 ? (
         <Empty>
           <div className="pb-gallery-empty">
             <Icon name="camera-retro" />
-            <h2>Bạn chưa lưu bức ảnh Photo Booth nào</h2>
+            <h2>Thư viện Photo Booth đang trống</h2>
             <p>
-              Hãy thử chụp ảnh với các khung thiết kế mới nhất và bấm &ldquo;Lưu vào tài
-              khoản&rdquo;.
+              Sau khi chụp và ghép khung, bấm &ldquo;Lưu vào tài khoản&rdquo; để thêm ảnh vào thư viện.
             </p>
             <Link to="/photobooth" className="btn btn-gold">
-              Trải nghiệm Photo Booth ngay
+              Mở Photo Booth
             </Link>
-          </div>
+        </div>
         </Empty>
       ) : (
         <div className={loading ? 'mfc-refreshing' : undefined} aria-busy={loading || undefined}>
@@ -132,13 +143,13 @@ export default function ProfilePhotos() {
                   aria-label={`Xem ảnh ${photo.frame_name || photo.id}`}
                 >
                   <img
-                    src={photo.preview_url}
+                    src={photo.thumbnail_url || photo.preview_url}
                     alt={photo.frame_name || `Ảnh Photo Booth #${photo.id}`}
                     loading="lazy"
                   />
                 </button>
                 <div className="pb-saved-info">
-                  <strong>{photo.frame_name || `MYFCam Strip #${photo.id}`}</strong>
+                  <strong>{photo.frame_name || `Ảnh Photo Booth #${photo.id}`}</strong>
                   <span className="muted-text">
                     {formatDate(photo.created_at)} · {photo.width}×{photo.height}
                   </span>
@@ -146,9 +157,10 @@ export default function ProfilePhotos() {
                     <button
                       type="button"
                       className="btn btn-gold pb-small-btn"
-                      onClick={() => handleDownload(photo)}
+                      disabled={downloadingId !== null}
+                      onClick={() => handleDownload(photo, 'png')}
                     >
-                      <Icon name="download" /> Tải về
+                      <Icon name="download" /> {downloadingId === photo.id ? 'Đang chuẩn bị ảnh…' : 'Tải PNG'}
                     </button>
                     <button
                       type="button"
@@ -158,11 +170,11 @@ export default function ProfilePhotos() {
                     >
                       <Icon name="trash" /> {deletingId === photo.id ? '...' : 'Xóa'}
                     </button>
-                  </div>
                 </div>
+              </div>
               </article>
             ))}
-          </div>
+        </div>
 
           {meta && meta.last_page > 1 && (
             <div className="pb-pagination">
@@ -185,9 +197,9 @@ export default function ProfilePhotos() {
               >
                 Trang sau
               </button>
-            </div>
+          </div>
           )}
-        </div>
+      </div>
       )}
 
       {previewPhoto && (
@@ -199,10 +211,13 @@ export default function ProfilePhotos() {
               <button
                 type="button"
                 className="btn btn-gold"
-                onClick={() => handleDownload(previewPhoto)}
+                disabled={downloadingId !== null}
+                onClick={() => handleDownload(previewPhoto, 'png')}
               >
-                <Icon name="download" /> Tải ảnh gốc
+                <Icon name="download" /> {downloadingId === previewPhoto.id ? 'Đang chuẩn bị ảnh…' : 'Tải PNG'}
               </button>
+              <button type="button" className="btn btn-outline" disabled={downloadingId !== null}
+                onClick={() => handleDownload(previewPhoto, 'jpeg')}>Tải JPEG</button>
               <button
                 type="button"
                 className="btn btn-danger"
@@ -211,7 +226,7 @@ export default function ProfilePhotos() {
               >
                 <Icon name="trash" /> Xóa ảnh
               </button>
-            </div>
+          </div>
           }
         >
           <div className="pb-lightbox-body">
@@ -219,8 +234,21 @@ export default function ProfilePhotos() {
               src={previewPhoto.preview_url}
               alt={previewPhoto.frame_name || 'Ảnh Photo Booth'}
             />
-          </div>
+        </div>
         </Overlay>
+      )}
+      {confirmDeletePhoto && (
+        <ConfirmDialog
+          title="Xóa ảnh vĩnh viễn"
+          question="Xóa ảnh này khỏi thư viện cá nhân?"
+          note="Ảnh sẽ bị xóa vĩnh viễn khỏi kho lưu trữ riêng tư của bạn và không thể khôi phục."
+          icon="trash-can"
+          confirmLabel="Xác nhận xóa"
+          pendingLabel="Đang xóa…"
+          danger
+          action={() => performDelete(confirmDeletePhoto)}
+          close={() => setConfirmDeletePhoto(null)}
+        />
       )}
     </div>
   );

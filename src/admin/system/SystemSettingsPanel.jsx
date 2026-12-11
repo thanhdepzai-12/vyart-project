@@ -9,16 +9,12 @@ const SETTING_SCHEMA = [
   { group: 'store', key: 'store.hotline', label: 'Hotline liên hệ', type: 'text', is_public: true },
   { group: 'store', key: 'store.email', label: 'Email hỗ trợ', type: 'email', is_public: true },
   { group: 'store', key: 'store.address', label: 'Địa chỉ cửa hàng', type: 'text', is_public: true },
-  { group: 'rental', key: 'rental.default_deposit_percent', label: 'Tỷ lệ đặt cọc thuê mặc định (%)', type: 'number', is_public: false },
-  { group: 'rental', key: 'rental.late_fee_percent_per_day', label: 'Phí trả muộn mỗi ngày (% giá thuê)', type: 'number', is_public: false },
-  { group: 'rental', key: 'rental.min_rental_hours', label: 'Thời gian thuê tối thiểu (giờ)', type: 'number', is_public: true },
   { group: 'inventory', key: 'inventory.low_stock_threshold', label: 'Ngưỡng cảnh báo sắp hết hàng', type: 'number', is_public: false },
   { group: 'inventory', key: 'inventory.reservation_hold_minutes', label: 'Thời gian giữ hàng khi thanh toán (phút)', type: 'number', is_public: false },
 ];
 
 const GROUP_LABELS = {
   store: 'Thông tin cửa hàng',
-  rental: 'Chính sách cho thuê & đặt cọc',
   inventory: 'Cấu hình tồn kho & giữ hàng',
 };
 
@@ -75,7 +71,7 @@ export default function SystemSettingsPanel() {
     <div className="dash-panel">
       <PanelHeading
         title="Cài đặt hệ thống MYFCam"
-        subtitle="Cấu hình thông tin cửa hàng, chính sách cho thuê và ngưỡng kho (chỉ Admin có quyền thay đổi)."
+        subtitle="Cấu hình thông tin cửa hàng và tồn kho (chỉ quản trị viên có quyền thay đổi)."
       />
 
       {loading ? (

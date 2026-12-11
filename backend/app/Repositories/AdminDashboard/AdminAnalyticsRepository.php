@@ -218,10 +218,9 @@ class AdminAnalyticsRepository
     private function userMetrics(): array
     {
         return [
-            'total' => User::query()->count(),
-            'customers' => User::query()->where('role', UserRole::Customer->value)->count(),
-            'staff' => User::query()->where('role', UserRole::Staff->value)->count(),
-            'admins' => User::query()->where('role', UserRole::Admin->value)->count(),
+            'total' => User::query()->whereNull('disabled_at')->count(),
+            'customers' => User::query()->whereNull('disabled_at')->where('role', UserRole::Customer->value)->count(),
+            'admins' => User::query()->whereNull('disabled_at')->where('role', UserRole::Admin->value)->count(),
         ];
     }
 

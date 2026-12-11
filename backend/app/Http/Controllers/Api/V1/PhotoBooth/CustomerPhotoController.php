@@ -53,12 +53,26 @@ class CustomerPhotoController extends Controller
 
     public function download(Request $request, int $id): JsonResponse
     {
-        $payload = $this->gallery->generateDownloadUrl($request->user(), $id);
+        $format = $request->validate(['format' => 'sometimes|in:png,jpeg'])['format'] ?? 'png';
+        $payload = $this->gallery->generateDownloadUrl($request->user(), $id, $format);
 
         return response()->json([
             'success' => true,
             'message' => 'Success',
             'data' => $payload,
+        ]);
+    }
+
+    public function export(int $id, string $format): Response
+    {
+        $bytes = $this->gallery->exportSignedPhoto($id, $format);
+        $extension = $format === 'jpeg' ? 'jpg' : 'png';
+
+        return response($bytes, headers: [
+            'Content-Type' => 'image/'.$format,
+            'Content-Disposition' => 'attachment; filename="myfcam-photobooth-'.$id.'.'.$extension.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

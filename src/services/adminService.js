@@ -1,6 +1,6 @@
 /**
  * Centralized RESTful API client for MYFCam Admin Dashboard (Phase 8):
- * Real-DB Analytics, Catalog Metadata, Staff RBAC Permissions, Audit Logs,
+ * Real-DB Analytics, Catalog Metadata, Audit Logs,
  * System Settings, and Backend Excel Reports.
  */
 import { ApiError, apiRequest as adminRequest, buildQuery, getApiBaseUrl } from './apiClient';
@@ -9,30 +9,6 @@ export const adminService = {
   // === Real-DB Dashboard Analytics ===
   async getDashboardOverview(period = 'month', { signal } = {}) {
     const res = await adminRequest(`/admin/dashboard/overview${buildQuery({ period })}`, { signal });
-    return res?.data || null;
-  },
-
-  // === Staff & Permissions ===
-  async getPermissions({ signal } = {}) {
-    const res = await adminRequest('/admin/permissions', { signal });
-    return res?.data || [];
-  },
-
-  async getStaffList({ signal } = {}) {
-    const res = await adminRequest('/admin/staff', { signal });
-    return res?.data || [];
-  },
-
-  async createStaff(payload) {
-    const res = await adminRequest('/admin/staff', { method: 'POST', body: payload });
-    return res?.data || null;
-  },
-
-  async updateStaffPermissions(userId, payload) {
-    const res = await adminRequest(`/admin/staff/${encodeURIComponent(userId)}/permissions`, {
-      method: 'PUT',
-      body: payload,
-    });
     return res?.data || null;
   },
 

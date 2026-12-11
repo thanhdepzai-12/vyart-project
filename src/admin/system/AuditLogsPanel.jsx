@@ -7,13 +7,12 @@ import { formatDate } from '../../utils/shop';
 
 const MODULES = [
   { value: '', label: 'Tất cả phân hệ' },
-  { value: 'staff', label: 'Nhân viên & Phân quyền' },
+  { value: 'users', label: 'Tài khoản quản trị' },
   { value: 'catalog', label: 'Danh mục & Thương hiệu' },
   { value: 'settings', label: 'Cài đặt hệ thống' },
   { value: 'reports', label: 'Báo cáo & Xuất Excel' },
   { value: 'photobooth', label: 'Photo Booth' },
   { value: 'orders', label: 'Đơn hàng' },
-  { value: 'rentals', label: 'Cho thuê' },
 ];
 
 export default function AuditLogsPanel() {
@@ -73,7 +72,7 @@ export default function AuditLogsPanel() {
   return (
     <div className="dash-panel">
       <PanelHeading
-        title="Nhật ký hoạt động (Audit Log)"
+        title="Nhật ký hoạt động"
         subtitle="Ghi nhận lịch sử thay đổi phân quyền, danh mục, cấu hình và xuất báo cáo. Mật khẩu, token và license key tự động được che giấu."
       >
         <button

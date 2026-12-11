@@ -8,6 +8,7 @@ use App\Repositories\PhotoBooth\PhotoRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class PhotoGalleryService
@@ -37,7 +38,7 @@ class PhotoGalleryService
     /**
      * @return array{download_url: string, expires_in_minutes: int}
      */
-    public function generateDownloadUrl(User $user, int $photoId): array
+    public function generateDownloadUrl(User $user, int $photoId, string $format = 'png'): array
     {
         $photo = $this->photos->findById($photoId);
         if (! $photo) {
@@ -46,13 +47,23 @@ class PhotoGalleryService
         Gate::forUser($user)->authorize('download', $photo);
 
         $ttl = (int) ($this->settings->getLimits()['presigned_url_ttl_minutes'] ?? 15);
-        $ext = $photo->mime_type === 'image/jpeg' ? 'jpg' : 'png';
-        $url = $this->storage->temporaryPrivateUrl($photo->object_key, $ttl, "myfcam-photobooth-{$photo->id}.{$ext}");
+        $url = URL::temporarySignedRoute('profile.photos.export', now()->addMinutes($ttl), [
+            'id' => $photo->id,
+            'format' => $format,
+        ], absolute: false);
 
         return [
-            'download_url' => $url,
+            'download_url' => url($url),
             'expires_in_minutes' => $ttl,
         ];
+    }
+
+    public function exportSignedPhoto(int $photoId, string $format): string
+    {
+        $photo = $this->photos->findById($photoId);
+        abort_unless($photo, 404, 'Không tìm thấy ảnh.');
+
+        return $this->storage->exportPrivatePhoto($photo->object_key, $format);
     }
 
     public function deleteForUser(User $user, int $photoId): void
