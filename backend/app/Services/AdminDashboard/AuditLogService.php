@@ -58,7 +58,7 @@ class AuditLogService
 
     public function list(User $actor, array $filters, int $perPage = 25): LengthAwarePaginator
     {
-        app(AdminPermissionService::class)->authorize($actor, 'audit_logs.view');
+        app(AdminPermissionService::class)->authorizeAdminOnly($actor);
 
         return $this->logs->paginate($filters, $perPage);
     }

@@ -9,7 +9,7 @@ import { computeCatalogFingerprint } from './catalogCache';
 const DEFAULT_POLL_MS = 30000;
 const VISIBILITY_MIN_GAP_MS = 2000;
 
-export function getCatalogPollIntervalMs() {
+function getCatalogPollIntervalMs() {
   const configured = Number(import.meta.env?.VITE_CATALOG_POLL_INTERVAL_MS);
   return Number.isFinite(configured) && configured >= 5000 ? configured : DEFAULT_POLL_MS;
 }
@@ -129,7 +129,7 @@ export function registerCatalogView(id, descriptor) {
   };
 }
 
-export async function fetchServerCatalogVersion() {
+async function fetchServerCatalogVersion() {
   const payload = await apiRequest('/products/version', { cache: 'no-store' });
   return payload?.data?.version || payload?.version || null;
 }

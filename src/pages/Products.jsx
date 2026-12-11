@@ -131,7 +131,7 @@ function SidebarFilterControls({
               checked={onSale}
               onChange={(e) => onOnSaleChange(e.target.checked)}
             />
-            <span>Đang giảm giá (Mega Sale)</span>
+            <span>Đang giảm giá</span>
           </label>
 
           <label className={`mfc-check-row${bestSeller ? ' checked' : ''}`}>
@@ -140,7 +140,7 @@ function SidebarFilterControls({
               checked={bestSeller}
               onChange={(e) => onBestSellerChange(e.target.checked)}
             />
-            <span>Bán chạy (Best Seller)</span>
+            <span>Sản phẩm nổi bật</span>
           </label>
         </div>
       </div>
@@ -256,7 +256,7 @@ export default function Products() {
     if (bestSeller) {
       chips.push({
         key: 'best_seller',
-        label: 'Best Seller',
+        label: 'Nổi bật',
         remove: () => setBestSeller(false),
       });
     }
@@ -347,7 +347,7 @@ export default function Products() {
             />
           </div>
           <h1 className="banner-title">
-            {type === 'products' ? 'OUR CAMERAS' : 'OUR ACCESSORIES'}
+            {type === 'products' ? 'Máy ảnh' : 'Ống kính và phụ kiện'}
           </h1>
         </section>
       </div>
@@ -386,8 +386,8 @@ export default function Products() {
                     type="search"
                     name="q"
                     maxLength={100}
-                    aria-label="Tên sản phẩm hoặc SKU"
-                    placeholder="Tìm theo tên máy ảnh, ống kính hoặc mã SKU..."
+                    aria-label="Tên hoặc mã sản phẩm"
+                    placeholder="Nhập tên hoặc mã sản phẩm"
                     value={searchInput}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -432,7 +432,7 @@ export default function Products() {
                 <button
                   type="button"
                   className="mfc-brand-arrow"
-                  aria-label="Trượt thương hiệu sang trái"
+                  aria-label="Thương hiệu trước"
                   onClick={() => scrollBrandStrip(-1)}
                 >
                   <Icon name="chevron-left" />
@@ -464,7 +464,7 @@ export default function Products() {
                 <button
                   type="button"
                   className="mfc-brand-arrow"
-                  aria-label="Trượt thương hiệu sang phải"
+                  aria-label="Thương hiệu tiếp theo"
                   onClick={() => scrollBrandStrip(1)}
                 >
                   <Icon name="chevron-right" />
@@ -476,7 +476,7 @@ export default function Products() {
             <div className="mfc-filter-summary-bar">
               <div className="mfc-result-count">
                 {summary.loading ? (
-                  <span>Đang tải danh sách sản phẩm...</span>
+                  <span>Đang tải sản phẩm…</span>
                 ) : (
                   <>
                     Hiển thị <strong>{summary.total}</strong> sản phẩm

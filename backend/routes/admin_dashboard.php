@@ -4,7 +4,6 @@ use App\Http\Controllers\Api\V1\AdminDashboard\AdminAuditLogController;
 use App\Http\Controllers\Api\V1\AdminDashboard\AdminCatalogMetaController;
 use App\Http\Controllers\Api\V1\AdminDashboard\AdminOverviewController;
 use App\Http\Controllers\Api\V1\AdminDashboard\AdminReportController;
-use App\Http\Controllers\Api\V1\AdminDashboard\AdminStaffController;
 use App\Http\Controllers\Api\V1\AdminDashboard\AdminSystemSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,17 +11,6 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function (): void {
     // Real-DB Dashboard Analytics
     Route::get('dashboard/overview', [AdminOverviewController::class, 'overview'])
         ->name('api.v1.admin.dashboard.overview');
-
-    // Staff & Granular Permissions (RBAC)
-    Route::get('permissions', [AdminStaffController::class, 'permissions'])
-        ->name('api.v1.admin.permissions.index');
-    Route::get('staff', [AdminStaffController::class, 'index'])
-        ->name('api.v1.admin.staff.index');
-    Route::post('staff', [AdminStaffController::class, 'store'])
-        ->name('api.v1.admin.staff.store');
-    Route::put('staff/{id}/permissions', [AdminStaffController::class, 'updatePermissions'])
-        ->whereNumber('id')
-        ->name('api.v1.admin.staff.permissions.update');
 
     // Catalog Metadata (Categories & Brands)
     Route::prefix('catalog')->group(function (): void {

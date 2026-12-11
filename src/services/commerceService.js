@@ -28,6 +28,3 @@ export function placeOrder(cart, { addressId, note, discountCode, method, key })
   });
 }
 
-export function updateResource(path, body, method = 'PATCH') {
-  return apiRequest(path, { method, body });
-}

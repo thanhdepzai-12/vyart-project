@@ -120,7 +120,7 @@ afterEach(() => {
 });
 
 describe('Photo Booth storefront & admin UI workflows', () => {
-  it('renders /photobooth landing with centered frame picks and launches studio on START', async () => {
+  it('renders /photobooth landing with centered frame picks and launches the studio from the capture button', async () => {
     vi.spyOn(photoboothService, 'getFrames').mockResolvedValue({
       items: [sampleFrame],
       meta: { current_page: 1, last_page: 1, total: 1 },
@@ -128,11 +128,11 @@ describe('Photo Booth storefront & admin UI workflows', () => {
 
     mount('/photobooth');
 
-    expect(await screen.findByRole('heading', { name: 'MYFCam Photo Booth Studio' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Buồng chụp ảnh VYART' })).toBeTruthy();
     expect(await screen.findByText('Seoul Gold Strip')).toBeTruthy();
 
-    // Click START navigates directly to /photobooth/studio
-    fireEvent.click(screen.getByRole('button', { name: /START/ }));
+    // The capture button opens /photobooth/studio
+    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu chụp' }));
     await waitFor(() => expect(window.location.pathname).toBe('/photobooth/studio'));
   });
 
@@ -153,8 +153,8 @@ describe('Photo Booth storefront & admin UI workflows', () => {
     mount('/photobooth/studio?frame=seoul-gold-strip');
 
     expect(await screen.findByText('Đã chụp 0 / 4 ảnh')).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /Soft Pink/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /Black & White/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Hồng nhẹ/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Đen trắng/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: '10s' })).toBeTruthy();
 
     // Auto-requests browser camera on mount and surfaces clear permission error
@@ -217,19 +217,23 @@ describe('Photo Booth storefront & admin UI workflows', () => {
       meta: { current_page: 1, last_page: 1 },
     });
     const deleteSpy = vi.spyOn(photoboothService, 'deleteProfilePhoto').mockResolvedValue();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const nativeConfirm = vi.spyOn(window, 'confirm');
 
     mount('/profile?tab=software');
-    const photoTab = await screen.findByRole('link', { name: 'Ảnh Photo Booth' });
+    const photoTab = await screen.findByRole('link', { name: 'Ảnh đã chụp' }, { timeout: 4000 });
     expect(loadPhotos).not.toHaveBeenCalled();
     fireEvent.click(photoTab);
 
-    expect(await screen.findByRole('heading', { name: 'Ảnh Photo Booth' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Ảnh đã chụp' })).toBeTruthy();
     expect(window.location.pathname + window.location.search).toBe('/profile?tab=photos');
     expect(photoTab.getAttribute('aria-current')).toBe('page');
     expect(await screen.findByText('Seoul Gold Strip')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Xóa/ }));
+    const confirmModal = await screen.findByRole('dialog', { name: 'Xóa ảnh vĩnh viễn' });
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    expect(deleteSpy).not.toHaveBeenCalled();
+    fireEvent.click(within(confirmModal).getByRole('button', { name: 'Xác nhận xóa' }));
     await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith(55));
   });
 
@@ -239,7 +243,7 @@ describe('Photo Booth storefront & admin UI workflows', () => {
 
     mount('/profile/photos');
 
-    expect(await screen.findByRole('heading', { name: 'Ảnh Photo Booth' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Ảnh đã chụp' })).toBeTruthy();
     expect(`${window.location.pathname}${window.location.search}`).toBe('/profile?tab=photos');
   });
 
@@ -252,7 +256,11 @@ describe('Photo Booth storefront & admin UI workflows', () => {
 
     mount('/admin/photobooth/frames/create');
 
-    expect(await screen.findByRole('heading', { name: /Frame Editor/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Bố trí ô ảnh' }, { timeout: 8000 })).toBeTruthy();
+    expect(window.location.pathname).toBe('/admin');
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+      view: 'photobooth', tab: 'frames', mode: 'create',
+    });
     expect(screen.getByText('Danh sách ô ảnh (4)')).toBeTruthy();
 
     // Add a 5th slot

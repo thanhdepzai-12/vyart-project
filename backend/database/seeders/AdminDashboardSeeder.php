@@ -9,8 +9,6 @@ class AdminDashboardSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(PermissionSeeder::class);
-
         $defaultSettings = [
             ['group' => 'store', 'key' => 'store.name', 'value' => 'MYFCam', 'is_public' => true],
             ['group' => 'store', 'key' => 'store.hotline', 'value' => '0900 000 000', 'is_public' => true],

@@ -1,0 +1,61 @@
+name: Publish MYFCam to Tenten
+
+on:
+  push:
+    branches: [tenten]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tenten-deploy
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build the storefront
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: /api/v1
+          VITE_PHOTOBOOTH_SERVER_URL: https://vyart.site/__booth
+          VITE_EMAILJS_SERVICE_ID: ${{ vars.VITE_EMAILJS_SERVICE_ID }}
+          VITE_EMAILJS_TEMPLATE_ID: ${{ vars.VITE_EMAILJS_TEMPLATE_ID }}
+          VITE_EMAILJS_PUBLIC_KEY: ${{ vars.VITE_EMAILJS_PUBLIC_KEY }}
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, gd, exif
+          tools: composer:v2
+          coverage: none
+      - name: Publish the build to deploy/tenten
+        run: |
+          git fetch origin tenten deploy/tenten
+          if [ "$(git rev-parse origin/tenten)" != "$GITHUB_SHA" ]; then
+            echo 'A newer source commit is queued.'
+            exit 0
+          fi
+
+          release="$RUNNER_TEMP/tenten-release"
+          git worktree add --detach "$release" "$GITHUB_SHA"
+          cp -a dist/. "$release/backend/public/"
+          composer --working-dir="$release/backend" install --no-dev --prefer-dist \
+            --optimize-autoloader --no-interaction --no-progress --no-scripts
+          php "$release/backend/artisan" route:list --path=api/v1/products --no-ansi
+          git -C "$release" rm -- .github/workflows/tenten-deploy.yml
+          git -C "$release" add -- backend/public
+          git -C "$release" add -f -- backend/vendor
+
+          tree=$(git -C "$release" write-tree)
+          parent=$(git rev-parse origin/deploy/tenten)
+          commit=$(git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -p "$parent" -m "Publish Tenten build from ${GITHUB_SHA}")
+          git push origin "${commit}:refs/heads/deploy/tenten"

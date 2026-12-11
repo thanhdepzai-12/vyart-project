@@ -11,7 +11,7 @@ export default function Contact() {
     setBusy(true);
     try {
       await sendContact(form);
-      toast('Gửi tin nhắn thành công! Chúng tôi sẽ phản hồi sớm nhất.', 'success');
+      toast('Đã gửi tin nhắn cho VYART.', 'success');
       form.reset();
     } catch (error) {
       toast(error.message || 'Không thể gửi tin nhắn. Vui lòng thử lại.', 'error');
@@ -26,9 +26,9 @@ export default function Contact() {
           <div className="contact-wrapper">
             <div className="contact-sidebar" data-aos="fade-right">
               <div className="contact-info-box">
-                <h2 className="section-title">GET IN TOUCH</h2>
+                <h2 className="section-title">Liên hệ VYART</h2>
                 <p className="section-desc">
-                  Để lại lời nhắn, chúng tôi sẽ phản hồi bạn trong vòng 24h.
+                  Gửi câu hỏi về thiết bị hoặc đơn hàng để VYART hỗ trợ bạn.
                 </p>
               </div>
               <div className="contact-map">
@@ -42,7 +42,7 @@ export default function Contact() {
                   allowFullScreen
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  title="Google Map"
+                  title="Bản đồ khu vực Hà Nội"
                 ></iframe>
               </div>
             </div>
@@ -52,19 +52,19 @@ export default function Contact() {
               <div className="focus-corner bottom-right"></div>
               <form onSubmit={submit} id="contact-form" className="mfc-form">
                 <div className="input-group">
-                  <label htmlFor="contact-name">FULL NAME</label>
+                  <label htmlFor="contact-name">Họ và tên</label>
                   <input
                     id="contact-name"
                     type="text"
                     name="from_name"
-                    placeholder="Nhập họ tên của bạn..."
+                    placeholder="Nhập họ và tên"
                     required
                   />
                 </div>
 
                 <div className="contact-inline-row">
                   <div className="input-group">
-                    <label htmlFor="contact-email">EMAIL ADDRESS</label>
+                    <label htmlFor="contact-email">Email</label>
                     <input
                       id="contact-email"
                       type="email"
@@ -74,35 +74,35 @@ export default function Contact() {
                     />
                   </div>
                   <div className="input-group">
-                    <label htmlFor="contact-phone">PHONE NUMBER</label>
+                    <label htmlFor="contact-phone">Số điện thoại</label>
                     <input
                       id="contact-phone"
                       type="tel"
                       name="phone_number"
                       placeholder="0912 345 678"
                       pattern="[0-9]{9,11}"
-                      title="Vui lòng nhập số điện thoại hợp lệ"
+                      title="Nhập số điện thoại gồm 9 đến 11 chữ số"
                       required
                     />
                   </div>
                 </div>
 
                 <div className="input-group">
-                  <label htmlFor="contact-subject">SUBJECT</label>
+                  <label htmlFor="contact-subject">Chủ đề</label>
                   <select id="contact-subject" name="subject">
-                    <option value="Hỗ trợ kỹ thuật">Technical Support</option>
-                    <option value="Hợp tác kinh doanh">Collaboration</option>
-                    <option value="Thắc mắc đơn hàng">Order Inquiry</option>
+                    <option value="Hỗ trợ kỹ thuật">Hỗ trợ kỹ thuật</option>
+                    <option value="Hợp tác kinh doanh">Hợp tác kinh doanh</option>
+                    <option value="Thắc mắc đơn hàng">Thắc mắc đơn hàng</option>
                   </select>
                 </div>
 
                 <div className="input-group">
-                  <label htmlFor="contact-message">MESSAGE</label>
+                  <label htmlFor="contact-message">Nội dung tin nhắn</label>
                   <textarea
                     id="contact-message"
                     rows="5"
                     name="message"
-                    placeholder="Nội dung tin nhắn..."
+                    placeholder="Nhập câu hỏi hoặc nội dung cần hỗ trợ"
                     required
                   ></textarea>
                 </div>
@@ -113,7 +113,7 @@ export default function Contact() {
                   className="submit-btn"
                   id="contact-submit-btn"
                 >
-                  <span>{busy ? 'ĐANG GỬI...' : 'SEND MESSAGE'}</span>
+                  <span>{busy ? 'Đang gửi…' : 'Gửi tin nhắn'}</span>
                 </button>
               </form>
             </div>

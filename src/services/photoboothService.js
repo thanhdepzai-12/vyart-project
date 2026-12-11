@@ -70,8 +70,8 @@ export const photoboothService = {
     return res?.data || null;
   },
 
-  async getProfilePhotoDownloadUrl(photoId) {
-    const res = await apiRequest(`/profile/photos/${encodeURIComponent(photoId)}/download`);
+  async getProfilePhotoDownloadUrl(photoId, format = 'png') {
+    const res = await apiRequest(`/profile/photos/${encodeURIComponent(photoId)}/download?format=${format}`);
     return res?.data || null;
   },
 

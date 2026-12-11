@@ -47,7 +47,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->name('api.v1.profile.photos.destroy');
     });
 
-    // Admin & Staff Photo Booth Management API
+    // Admin Photo Booth Management API
     Route::prefix('admin/photobooth')->group(function (): void {
         Route::get('frames', [AdminFrameController::class, 'index'])
             ->name('api.v1.admin.photobooth.frames.index');

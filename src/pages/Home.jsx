@@ -3,30 +3,42 @@ import Contact from '../components/Contact';
 import CameraViewer from '../components/CameraViewer';
 import { FeaturedCameras, FeaturedAccessories } from '../components/Catalog';
 import { Icon } from '../components/UI';
+import useApiResource from '../hooks/useApiResource';
 import useRevealAnimations from '../hooks/useRevealAnimations';
+import { productsPath } from '../services/commerceService';
 
 const categories = [
   {
     id: 'cameras',
     title: 'Máy ảnh',
-    description: 'Tìm thân máy cho buổi chụp ảnh hoặc quay video.',
+    description: 'Chọn chiếc máy đầu tiên hoặc tìm thân máy phù hợp để nâng cấp.',
     action: 'Xem máy ảnh',
     to: '/products',
   },
   {
     id: 'lenses',
     title: 'Ống kính & phụ kiện',
-    description: 'Đổi góc nhìn từ phong cảnh đến chân dung.',
-    action: 'Xem ống kính',
+    description: 'Tìm ống kính cho góc chụp bạn thích và phụ kiện cho bộ máy đang dùng.',
+    action: 'Xem ống kính và phụ kiện',
     to: '/products?tab=accessories',
   },
 ];
 
 export default function Home() {
   useRevealAnimations();
+  const cameraCatalog = useApiResource(productsPath({ type: 'products', mode: 'all', per_page: 1 }), {
+    watchCatalog: true,
+    revalidateOnMount: true,
+  });
+  const cameraCount = cameraCatalog.meta?.total;
+  let cameraCountLabel = '—';
+  if (Number.isSafeInteger(cameraCount) && cameraCount >= 0) {
+    cameraCountLabel = cameraCount < 5 ? String(cameraCount) : `${Math.floor(cameraCount / 5) * 5}+`;
+  }
+
   return (
     <>
-      <section className="mfc-rock-hero" aria-label="MYFCam Studio Hero">
+      <section className="mfc-rock-hero" aria-labelledby="storefront-heading">
         <div className="mfc-rock-hero-bg" aria-hidden="true">
           <div className="mfc-rock-spotlight" />
           <picture className="mfc-rock-stage-frame">
@@ -41,7 +53,7 @@ export default function Home() {
             <img
               className="mfc-rock-stage-img"
               src="/Images/optimized/hero-rock-stage.webp?v=3"
-              alt="Máy ảnh MYFCam trên bệ đá núi lửa"
+              alt=""
               fetchPriority="high"
             />
           </picture>
@@ -50,14 +62,14 @@ export default function Home() {
 
         <div className="container mfc-rock-hero-inner">
           <div className="mfc-rock-copy">
-            <h1>
-              Trọn bộ thiết bị.
+            <h1 id="storefront-heading">
+              Chọn máy ảnh
               <br />
-              Dành cho nhà sáng tạo.
+              hợp cách bạn chụp.
             </h1>
-            <p>Máy ảnh chính hãng, ống kính và phụ kiện cho từng buổi chụp.</p>
+            <p>Khám phá máy ảnh, ống kính và phụ kiện cho chuyến đi, buổi chụp hoặc dự án video của bạn.</p>
             <Link to="/products" className="mfc-rock-cta">
-              <span>Khám phá ngay</span>
+              <span>Xem máy ảnh</span>
               <span className="mfc-rock-cta-arrow" aria-hidden="true">
                 →
               </span>
@@ -66,7 +78,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mfc-hero-highlights" aria-label="Điểm nổi bật MYFCam">
+      <section className="mfc-hero-highlights" aria-label="Điểm nổi bật của VYART">
         <div className="container">
           <div className="mfc-highlights-grid">
             <div className="mfc-highlight-col">
@@ -75,7 +87,9 @@ export default function Home() {
               <p className="mfc-highlight-desc">Nguồn gốc minh bạch, kiểm định kỹ lưỡng.</p>
             </div>
             <div className="mfc-highlight-col">
-              <div className="mfc-highlight-value">50+</div>
+              <div className="mfc-highlight-value" aria-busy={cameraCatalog.loading || undefined}>
+                {cameraCountLabel}
+              </div>
               <div className="mfc-highlight-title">DÒNG MÁY</div>
               <p className="mfc-highlight-desc">Đầy đủ body, ống kính và phụ kiện chuyên dụng.</p>
             </div>
@@ -85,7 +99,7 @@ export default function Home() {
 
       <div className="brands-banner" data-aos-offset="50">
         <div className="brands-container">
-          <img src="/Images/optimized/brands.webp" alt="Brands" loading="lazy" decoding="async" />
+          <img src="/Images/optimized/brands.webp" alt="Logo các thương hiệu máy ảnh" loading="lazy" decoding="async" />
         </div>
       </div>
 
@@ -95,7 +109,7 @@ export default function Home() {
         </section>
 
         <Link to="/products" className="see-more">
-          see more
+          Xem tất cả máy ảnh
         </Link>
 
         <section
@@ -105,7 +119,7 @@ export default function Home() {
         >
           <div className="home-categories-header">
             <h2 id="home-categories-title" className="section-title">
-              Danh mục máy ảnh
+              Danh mục sản phẩm
             </h2>
             <Link to="/products" className="home-categories-all">
               Xem tất cả
@@ -165,7 +179,7 @@ export default function Home() {
                   letterSpacing: '2px',
                 }}
               >
-                SEE CANON IN 3D
+                Xem máy ảnh Canon ở chế độ 3D
               </h2>
               <p
                 style={{
@@ -175,15 +189,14 @@ export default function Home() {
                   marginBottom: '30px',
                 }}
               >
-                Rotate, zoom, and explore the iconic Canon camera in stunning 3D. Discover
-                precision, power, and design from every angle.
+                Xoay và phóng to mô hình để xem thân máy, ống kính và các nút điều khiển từ nhiều góc.
               </p>
               <Link
                 className="btn btn-gold"
                 to="/products"
                 style={{ padding: '15px 40px', fontSize: '1rem' }}
               >
-                SEE MORE PRODUCTS
+                Xem máy ảnh
               </Link>
             </div>
             <div

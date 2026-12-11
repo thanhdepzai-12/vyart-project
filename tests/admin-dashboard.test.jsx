@@ -140,26 +140,26 @@ describe('Phase 8 Admin Dashboard panels', () => {
       await screen.findByText('Thống kê tổng hợp hệ thống (MySQL)', {}, { timeout: 4000 }),
     ).toBeTruthy();
     expect(window.location.pathname + window.location.search).toBe('/admin');
-    expect(dashboardRequests).toHaveBeenCalledWith('?period=month');
+    await waitFor(() => expect(dashboardRequests).toHaveBeenCalledWith('?period=month'));
 
     account = null;
     fireEvent.change(screen.getByLabelText('Kỳ thống kê'), { target: { value: 'year' } });
     expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeTruthy();
   });
 
-  it('denies analytics when the Laravel staff session lacks dashboard.view', async () => {
+  it('denies analytics even if a legacy staff response still contains dashboard permissions', async () => {
     fetch.mockImplementation(async (url) =>
       json({
         data: String(url).endsWith('/cart/merge')
           ? { items: [] }
-          : { ...adminAccount, role: 'staff', permissions: [] },
+          : { ...adminAccount, role: 'staff', permissions: ['dashboard.view'] },
       }),
     );
     const overview = vi.spyOn(adminService, 'getDashboardOverview').mockResolvedValue({});
     mountAdmin('/admin?view=analytics');
 
     expect(
-      await screen.findByText('Tài khoản chưa được cấp quyền quản trị.', {}, { timeout: 4000 }),
+      await screen.findByRole('heading', { name: 'Bạn không có quyền truy cập trang quản trị.' }),
     ).toBeTruthy();
     expect(overview).not.toHaveBeenCalled();
   });
@@ -193,37 +193,29 @@ describe('Phase 8 Admin Dashboard panels', () => {
       rentals: { module_ready: false, active_count: 0, due_soon_count: 0 },
       software: { module_ready: false, active_licenses: 0, expiring_subscriptions: 0 },
       photobooth: { active_frames: 6, sessions_period: 42, completed_sessions_period: 36 },
-      users: { total: 20, customers: 17, staff: 2, admins: 1 },
+      users: { total: 20, customers: 17, admins: 1 },
       recent_audit_count: 9,
     });
 
-    mountAdmin('/admin');
+    mountAdmin('/admin?view=rentals');
 
     await screen.findByRole('heading', { name: 'Tổng quan', level: 1 }, { timeout: 4000 });
+    expect(window.location.pathname + window.location.search).toBe('/admin');
     const nav = screen.getByRole('navigation', { name: 'Điều hướng quản trị' });
     expect(
       within(nav).getByRole('button', { name: 'Tổng quan' }).getAttribute('aria-current'),
     ).toBe('page');
     expect(within(nav).queryByRole('button', { name: 'Thống kê hệ thống' })).toBeNull();
+    expect(within(nav).queryByRole('button', { name: 'Lịch cho thuê' })).toBeNull();
     expect(await screen.findByText('Tổng doanh thu thực nhận')).toBeTruthy();
     expect(screen.getByText('Tiền đặt cọc đang giữ')).toBeTruthy();
+    expect(screen.queryByText('Thiết bị cho thuê')).toBeNull();
+    expect(fetch.mock.calls.some(([url]) => new URL(url).pathname.endsWith('/admin/rentals'))).toBe(false);
     expect(screen.getByText('Sony A7 IV')).toBeTruthy();
   });
 
-  it('renders Staff RBAC permissions panel and Audit Logs viewer', async () => {
-    vi.spyOn(adminService, 'getStaffList').mockResolvedValue([
-      {
-        id: 2,
-        name: 'Nhân viên Bán Hàng',
-        email: 'sales@myfcam.vn',
-        role: 'staff',
-        permissions: ['dashboard.view', 'sales.manage'],
-      },
-    ]);
-    vi.spyOn(adminService, 'getPermissions').mockResolvedValue([
-      { id: 1, slug: 'dashboard.view', name: 'Xem bảng điều khiển', group: 'dashboard' },
-      { id: 2, slug: 'sales.manage', name: 'Xử lý đơn bán hàng', group: 'sales' },
-    ]);
+  it('removes the staff workspace and preserves its historical audit entries', async () => {
+    vi.spyOn(adminService, 'getDashboardOverview').mockResolvedValue({});
     vi.spyOn(adminService, 'getAuditLogs').mockResolvedValue({
       items: [
         {
@@ -241,14 +233,15 @@ describe('Phase 8 Admin Dashboard panels', () => {
     });
 
     mountAdmin('/admin?view=staff');
-    expect(await screen.findByText('Nhân viên Bán Hàng')).toBeTruthy();
-    expect(screen.getByText('sales.manage')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Nhật ký hoạt động' }));
+    const navigation = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' });
+    await waitFor(() => expect(location.pathname + location.search).toBe('/admin'));
+    expect(within(navigation).queryByRole('button', { name: /Nhân viên/ })).toBeNull();
+    expect(fetch.mock.calls.some(([url]) => new URL(url).pathname === '/api/v1/admin/staff')).toBe(false);
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Nhật ký hoạt động' }));
     expect(await screen.findByText('staff.created')).toBeTruthy();
   });
 
-  it('renders Backend Reports panel with all 8 report types and triggers backend Excel export', async () => {
+  it('offers seven active report types and still exports the revenue report', async () => {
     vi.spyOn(adminService, 'getReportPreview').mockResolvedValue({
       type: 'revenue',
       title: 'Báo cáo doanh thu tổng hợp MYFCam',
@@ -266,7 +259,8 @@ describe('Phase 8 Admin Dashboard panels', () => {
     mountAdmin('/admin?view=reports');
 
     const types = await screen.findByRole('group', { name: 'Loại báo cáo' });
-    expect(within(types).getAllByRole('button')).toHaveLength(8);
+    expect(within(types).getAllByRole('button')).toHaveLength(7);
+    expect(within(types).queryByRole('button', { name: 'Đơn cho thuê' })).toBeNull();
     expect(await screen.findByText('TỔNG DOANH THU THỰC NHẬN')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel (.xlsx)' }));
@@ -324,19 +318,14 @@ describe('Phase 8 Admin Dashboard panels', () => {
     expect(screen.queryByText('Kết quả cũ')).toBeNull();
   });
 
-  it.each([
-    ['reports.view', true, false],
-    ['reports.export', false, true],
-  ])('honors separate report permissions for %s', async (permission, view, exportAllowed) => {
+  it('rejects the reports route for a legacy staff account with old finance permissions', async () => {
     fetch.mockImplementation(async () =>
-      json({ data: { ...adminAccount, role: 'staff', permissions: [permission] } }),
+      json({ data: { ...adminAccount, role: 'staff', permissions: ['reports.view', 'reports.export'] } }),
     );
     const preview = vi.spyOn(adminService, 'getReportPreview').mockResolvedValue({ rows: [] });
     mountAdmin('/admin?view=reports');
-    await screen.findByRole('group', { name: 'Loại báo cáo' });
-    if (view) await screen.findByText('Không có bản ghi phù hợp với bộ lọc đã áp dụng.');
-    expect(!!screen.queryByRole('button', { name: 'Xuất Excel (.xlsx)' })).toBe(exportAllowed);
-    expect(preview.mock.calls.length > 0).toBe(view);
+    await screen.findByRole('heading', { name: 'Bạn không có quyền truy cập trang quản trị.' });
+    expect(preview).not.toHaveBeenCalled();
   });
 
   it('debounces UsersPanel search and keeps the table mounted while fetching', async () => {
@@ -549,6 +538,7 @@ describe('Phase 8 Admin Dashboard panels', () => {
 
     mountAdmin('/admin/photobooth/frames');
     expect(await screen.findByText('Classic White', {}, { timeout: 4000 })).toBeTruthy();
+    expect(window.location.pathname + window.location.search).toBe('/admin?view=photobooth&tab=frames');
     const initialTable = document.querySelector('.pba-table');
     expect(initialTable).toBeTruthy();
 
@@ -625,11 +615,18 @@ describe('Phase 8 Admin Dashboard panels', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Sửa sản phẩm' });
     const nameInput = await within(dialog).findByLabelText('Tên sản phẩm');
+    expect(within(dialog).queryByLabelText('Giá thuê mỗi ngày (VND)')).toBeNull();
+    expect(within(dialog).queryByLabelText('Tiền cọc (VND)')).toBeNull();
     fireEvent.change(nameInput, { target: { value: 'Sony A7 IV Draft' } });
 
     const fileInput = within(dialog).getByLabelText('Ảnh sản phẩm');
     const file = new File(['img'], 'camera.webp', { type: 'image/webp' });
+    expect(fileInput.multiple).toBe(false);
+    const zone = fileInput.closest('.mfc-file-upload-zone');
+    fireEvent.drop(zone, { dataTransfer: { files: [file, new File(['img'], 'lens.webp', { type: 'image/webp' })] } });
+    expect(within(dialog).getByText('Chỉ chọn một tệp trong mỗi lần tải lên.')).toBeTruthy();
     fireEvent.change(fileInput, { target: { files: [file] } });
+    expect(within(dialog).getByText('camera.webp')).toBeTruthy();
     fireEvent.submit(fileInput.closest('form'));
 
     await waitFor(() => expect(resolveReload).toBeDefined());
@@ -640,5 +637,138 @@ describe('Phase 8 Admin Dashboard panels', () => {
     resolveReload();
     await waitFor(() => expect(within(dialog).getByLabelText('Tên sản phẩm')).toBe(nameInput));
     expect(nameInput.value).toBe('Sony A7 IV Draft');
+  });
+
+  it('renders the redesigned inventory dialog with quick presets and stock ledger table', async () => {
+    let stock = 12;
+    const movements = [
+      {
+        id: 2,
+        delta: -1,
+        stock_after: 12,
+        reason: 'Giữ hàng cho MFC-ORDER-1',
+        created_at: '2026-12-09T10:00:00Z',
+      },
+      {
+        id: 1,
+        delta: 13,
+        stock_after: 13,
+        reason: 'Nhập lô đầu tiên',
+        created_at: '2026-12-01T10:00:00Z',
+      },
+    ];
+    const makeProduct = () => ({
+      id: '11',
+      title: 'Fujifilm X100VI',
+      sku: 'FUJI-X100VI',
+      currentPrice: 44000000,
+      rental_price: null,
+      low_stock_threshold: 3,
+      stock,
+    });
+
+    fetch.mockImplementation(async (url, options = {}) => {
+      const { pathname } = new URL(url);
+      if (pathname === '/sanctum/csrf-cookie') return new Response(null, { status: 204 });
+      if (pathname.endsWith('/cart/merge')) return json({ data: { items: [] } });
+      if (pathname.endsWith('/profile')) return json({ data: adminAccount });
+      if (pathname.endsWith('/admin/products')) {
+        return json({ data: [makeProduct()], meta: { current_page: 1, last_page: 1 } });
+      }
+      if (pathname.endsWith('/admin/products/11/stock') && options.method === 'POST') {
+        const body = JSON.parse(options.body);
+        stock += body.delta;
+        movements.unshift({
+          id: 3,
+          delta: body.delta,
+          stock_after: stock,
+          reason: body.reason,
+          created_at: '2026-12-10T07:00:00Z',
+        });
+        return json({ data: makeProduct() });
+      }
+      if (pathname.endsWith('/admin/products/11/stock')) return json({ data: [...movements] });
+      if (pathname.endsWith('/admin/products/11/units')) return json({ data: [] });
+      if (pathname.endsWith('/admin/products/11')) return json({ data: makeProduct() });
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    mountAdmin('/admin?view=products');
+    fireEvent.click(await screen.findByRole('button', { name: 'Quản lý kho' }, { timeout: 4000 }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Quản lý kho' });
+    expect(await within(dialog).findByText('Fujifilm X100VI')).toBeTruthy();
+    expect(within(dialog).getByText('Sẵn sàng bán')).toBeTruthy();
+    expect(within(dialog).getByText('Giữ hàng cho MFC-ORDER-1')).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '+5' }));
+    expect(within(dialog).getByText('Tồn kho sau điều chỉnh: 17')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('Lý do'), {
+      target: { value: 'Nhập thêm từ nhà phân phối' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ghi nhận nhập/xuất' }));
+
+    expect(await within(dialog).findByText('Nhập thêm từ nhà phân phối')).toBeTruthy();
+    const ledger = within(dialog).getByRole('table');
+    const entry = within(ledger).getByRole('row', { name: /Nhập thêm từ nhà phân phối/ });
+    expect(within(entry).getByText('+5')).toBeTruthy();
+    expect(within(entry).getByText('17')).toBeTruthy();
+  });
+
+  it('renders order status breakdown, recent orders, top products, and refreshes overview metrics', async () => {
+    const overviewSpy = vi.spyOn(adminService, 'getDashboardOverview').mockResolvedValue({
+      period: 'month',
+      generated_at: '2026-12-10T12:00:00Z',
+      revenue: {
+        total_actual_revenue: 24000000,
+        sales_revenue: 20000000,
+        software_revenue: 4000000,
+        rental_revenue: 0,
+        unpaid_order_value: 3200000,
+        refundable_deposits_held: 0,
+      },
+      months_6: [
+        { key: '2026-07', label: 'T7/26', sales: 4000000, software: 1000000, total: 5000000 },
+        { key: '2026-12', label: 'T12/26', sales: 20000000, software: 4000000, total: 24000000 },
+      ],
+      orders_by_status: [
+        { status: 'pending', count: 2, total_amount: 3200000 },
+        { status: 'completed', count: 5, total_amount: 20000000 },
+      ],
+      recent_orders: [
+        {
+          id: 91,
+          code: 'MFC-9001',
+          status: 'completed',
+          total_amount: 12500000,
+          created_at: '2026-12-10T09:30:00Z',
+          payment_status: 'paid',
+        },
+      ],
+      top_products: [{ name: 'Canon AE-1 Program', units_sold: 7 }],
+      inventory: {
+        active_products: 18,
+        categories_count: 5,
+        brands_count: 6,
+        low_stock_threshold: 5,
+        low_stock_products: [],
+      },
+      software: { module_ready: true, active_licenses: 12, expiring_subscriptions: 1 },
+      photobooth: { active_frames: 8, sessions_period: 25, completed_sessions_period: 20 },
+      users: { total: 45, customers: 40, admins: 1 },
+      recent_audit_count: 14,
+    });
+
+    mountAdmin('/admin');
+
+    expect(await screen.findByText('Phân bổ đơn hàng', {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText('MFC-9001')).toBeTruthy();
+    expect(screen.getByText('Canon AE-1 Program')).toBeTruthy();
+    expect(screen.getByText('7 sp')).toBeTruthy();
+    expect(screen.getByText('Ổn định')).toBeTruthy();
+    expect(screen.getByText('80% hoàn thành')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới số liệu tổng quan' }));
+    await waitFor(() => expect(overviewSpy).toHaveBeenCalledTimes(2));
   });
 });

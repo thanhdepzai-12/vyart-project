@@ -17,7 +17,7 @@ class AdminReportService
 
     public function preview(User $actor, string $type, array $filters = []): array
     {
-        $this->permissions->authorize($actor, 'reports.view');
+        $this->permissions->authorizeAdminOnly($actor);
         $this->assertValidType($type);
 
         return $this->reports->buildDataset($type, $filters);
@@ -28,7 +28,7 @@ class AdminReportService
      */
     public function exportExcel(User $actor, string $type, array $filters = []): array
     {
-        $this->permissions->authorize($actor, 'reports.export');
+        $this->permissions->authorizeAdminOnly($actor);
         $this->assertValidType($type);
 
         $dataset = $this->reports->buildDataset($type, $filters);

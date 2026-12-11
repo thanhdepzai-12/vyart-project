@@ -433,35 +433,6 @@
   font-weight: 600;
 }
 
-.pb-theme-picker {
-  position: relative;
-  padding-block: 32px 64px;
-  text-align: center;
-  scroll-margin-top: 96px;
-}
-
-.pb-theme-picker h2 {
-  margin-bottom: 16px;
-  color: var(--text-main);
-}
-
-.pb-theme-picker .pb-seg-buttons {
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
-.pb-theme-frames {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 220px));
-  justify-content: center;
-  gap: 16px;
-}
-
-.pb-theme-frames .pb-pure-frame-visual {
-  height: clamp(156px, 35vw, 265px);
-}
-
 .pb-section {
   padding-top: 56px;
 }
@@ -1472,6 +1443,49 @@
   gap: 20px;
 }
 
+.pba-workspace {
+  --pba-panel-padding: clamp(14px, 2vw, 24px);
+  min-width: 0;
+}
+
+.pba-workspace .pba-subnav {
+  padding: 12px;
+  border: 1px solid var(--dash-border);
+  border-radius: 12px;
+  background: var(--dash-surface);
+}
+
+.pba-workspace .dash-panel {
+  padding: var(--pba-panel-padding);
+}
+
+.pba-workspace .dash-panel > .dash-panel-heading {
+  padding: 0 0 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--dash-border);
+}
+
+.pba-workspace .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--dash-border);
+  border-radius: 10px;
+}
+
+.pba-workspace .table-scroll .pba-table tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .pba-workspace .table-scroll .pba-table {
+    min-width: 560px;
+  }
+}
+
+.pba-workspace .pb-pagination {
+  flex-wrap: wrap;
+}
+
 .pba-subnav {
   display: flex;
   flex-wrap: wrap;
@@ -1761,33 +1775,6 @@
 .pba-nav-group > button.active > small {
   background: rgba(216, 224, 220, 0.13);
   color: var(--dash-gold, #d8e0dc);
-}
-
-.pba-perm-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pba-perm-chip {
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--dash-raised, #13251b);
-  border: 1px solid var(--dash-border, #243a2c);
-  color: var(--dash-gold, #d8e0dc);
-}
-
-.pba-perm-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--dash-bg, #08130e);
-  border: 1px solid var(--dash-border, #243a2c);
 }
 
 .pba-settings-group {
@@ -2354,10 +2341,9 @@
   outline: none;
 }
 
-/* Single-screen no-scroll lock for /photobooth/studio on desktop */
+/* Size the studio to the viewport while keeping short screens scrollable. */
 #root:has(.pb-studio-kiosk) {
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -2370,9 +2356,7 @@
 }
 
 .pb-studio-kiosk {
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
 }
 
 .pb-studio-kiosk .pb-kiosk-topbar {

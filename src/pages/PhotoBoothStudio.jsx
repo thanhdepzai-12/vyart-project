@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon, Loader } from '../components/UI';
 import { useShop } from '../state/ShopContext';
 import { photoboothService } from '../services/photoboothService';
+import { revealTrayPhoto } from '../photobooth/photoTray';
 import {
   COUNTDOWN_OPTIONS,
   PHOTOBOOTH_FILTERS,
@@ -21,6 +22,7 @@ import {
 import { saveActivePhotoSession } from '../photobooth/sessionStore';
 import { studioFramesQuery } from '../photobooth/themeFrames';
 import '../styles/photobooth.css';
+import '../photobooth/photoTray.css';
 
 export default function PhotoBoothStudio() {
   const [searchParams] = useSearchParams();
@@ -58,6 +60,11 @@ export default function PhotoBoothStudio() {
 
   // Capture session progress
   const [photos, setPhotos] = useState([]);
+  const captureTrayRef = useRef(null);
+  const [latestCapture, setLatestCapture] = useState(null);
+  useEffect(() => {
+    if (latestCapture) revealTrayPhoto(captureTrayRef.current, latestCapture.index);
+  }, [latestCapture]);
   const [capturing, setCapturing] = useState(false);
   const [countdownValue, setCountdownValue] = useState(null);
   const [activeSlotIndex, setActiveSlotIndex] = useState(null);
@@ -224,6 +231,7 @@ export default function PhotoBoothStudio() {
         next[slotIndex] = dataUrl;
         return next;
       });
+      setLatestCapture({ index: slotIndex });
       return dataUrl;
     },
     [mirrored, requiredShots],
@@ -488,147 +496,148 @@ export default function PhotoBoothStudio() {
 
         {/* LOOK [RECESSED CAMERA LENS] HERE */}
         <div className="pb-booth-sign" aria-label="Nhìn vào ống kính máy ảnh">
-          <span className="pb-booth-sign-word">LOOK</span>
+          <span className="pb-booth-sign-word">NHÌN</span>
           <div
             className={`pb-booth-lens-housing ${cameraOn ? 'is-live' : ''} ${capturing ? 'is-recording' : ''}`}
           >
             <img
               src="/Images/optimized/photobooth-booth-lens.webp?v=3"
-              alt="Ống kính buồng chụp MYFCam"
+              alt="Ống kính buồng chụp"
               className="pb-booth-lens-img"
               draggable="false"
             />
             <span className="pb-booth-lens-led" aria-hidden="true" />
           </div>
-          <span className="pb-booth-sign-word">HERE</span>
+          <span className="pb-booth-sign-word">ĐÂY</span>
         </div>
 
         {/* Borderless Wide Live Monitor with Photorealistic Green Wood Frame Cutout Overlay */}
-        <div className="pb-booth-monitor-bezel">
-          <div className="pb-booth-screen">
-            <div className="pb-booth-screen-viewport">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className={`pb-video ${mirrored ? 'is-mirrored' : ''} ${cameraOn ? 'is-live' : ''}`}
-                style={{ filter: activeFilter.cssFilter }}
-              />
-
-              {cameraOn && activeFilter.tint && (
-                <div
-                  className="pb-video-tint"
-                  style={{ backgroundColor: activeFilter.tint }}
-                  aria-hidden="true"
+        <div className="pb-capture-row">
+          <div className="pb-booth-monitor-bezel">
+            <div className="pb-booth-screen">
+              <div className="pb-booth-screen-viewport">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`pb-video ${mirrored ? 'is-mirrored' : ''} ${cameraOn ? 'is-live' : ''}`}
+                  style={{ filter: activeFilter.cssFilter }}
                 />
-              )}
 
-              {/* Top-left subtle clear/close button inside monitor (matches reference image X) */}
-              {capturedCount > 0 && !capturing && (
-                <button
-                  type="button"
-                  className="pb-screen-clear-x"
-                  onClick={handleResetAll}
-                  title="Xóa tất cả ảnh đã chụp"
-                  aria-label="Xóa tất cả ảnh đã chụp"
-                >
-                  <Icon name="xmark" />
-                </button>
-              )}
+                {cameraOn && activeFilter.tint && (
+                  <div
+                    className="pb-video-tint"
+                    style={{ backgroundColor: activeFilter.tint }}
+                    aria-hidden="true"
+                  />
+                )}
 
-              {/* Top-right shot counter inside monitor */}
-              <div className="pb-screen-counter" aria-live="polite">
-                <span>
-                  Đã chụp {capturedCount} / {requiredShots} ảnh
-                </span>
-              </div>
+                {/* Top-left subtle clear/close button inside monitor (matches reference image X) */}
+                {capturedCount > 0 && !capturing && (
+                  <button
+                    type="button"
+                    className="pb-screen-clear-x"
+                    onClick={handleResetAll}
+                    title="Xóa tất cả ảnh đã chụp"
+                    aria-label="Xóa tất cả ảnh đã chụp"
+                  >
+                    <Icon name="xmark" />
+                  </button>
+                )}
 
-              {frameLoading ? (
-                <div className="pb-camera-off-state">
-                  <Loader text="Đang chuẩn bị buồng chụp..." />
-                </div>
-              ) : (
-                !cameraOn && (
-                  <div className="pb-camera-off-state">
-                    <Icon name={cameraError ? 'video-slash' : 'camera'} />
-                    <h2>{cameraError ? 'Không thể truy cập camera' : 'Đang mở camera...'}</h2>
-                    <p>
-                      {cameraError ||
-                        'Vui lòng cho phép trình duyệt truy cập camera để bắt đầu chụp.'}
-                    </p>
-                    {cameraError && (
-                      <button
-                        type="button"
-                        className="btn btn-gold"
-                        disabled={cameraBusy}
-                        onClick={() => turnOnCamera()}
-                      >
-                        <Icon name="camera" />{' '}
-                        {cameraBusy ? 'Đang kết nối...' : 'Thử bật lại camera'}
-                      </button>
-                    )}
-                  </div>
-                )
-              )}
-
-              {countdownValue !== null && (
-                <div className="pb-countdown-overlay" role="status" aria-live="assertive">
-                  <span className="pb-countdown-slot">
-                    Tấm {(activeSlotIndex ?? 0) + 1} / {requiredShots}
+                {/* Top-right shot counter inside monitor */}
+                <div className="pb-screen-counter" aria-live="polite">
+                  <span>
+                    Đã chụp {capturedCount} / {requiredShots} ảnh
                   </span>
-                  <strong className="pb-countdown-number" key={countdownValue}>
-                    {countdownValue}
-                  </strong>
                 </div>
-              )}
 
-              {flashActive && <div className="pb-shutter-flash" aria-hidden="true" />}
-
-              {/* Bottom 4-Photo Thumbnail Strip directly along the bottom of the screen */}
-              <div
-                className="pb-booth-bottom-strip"
-                style={{ '--pb-slot-cols': Math.min(requiredShots, 6) }}
-                aria-label="4 ảnh đã chụp"
-              >
-                {Array.from({ length: requiredShots }, (_, idx) => {
-                  const shot = photos[idx];
-                  const isCurrent = activeSlotIndex === idx;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      className={`pb-strip-slot ${shot ? 'is-filled' : ''} ${isCurrent ? 'is-capturing' : ''}`}
-                      disabled={capturing || !selectedFrame}
-                      onClick={() => handleRetakeSlot(idx)}
-                      title={
-                        shot ? `Bấm để chụp lại ảnh #${idx + 1}` : `Bấm để chụp ảnh #${idx + 1}`
-                      }
-                    >
-                      {shot ? (
-                        <>
-                          <img
-                            src={shot}
-                            alt={`Ảnh chụp số ${idx + 1}`}
-                            style={{ filter: activeFilter.cssFilter }}
-                          />
-                          <span className="pb-strip-retake-badge">
-                            <Icon name="rotate-left" />
-                          </span>
-                        </>
-                      ) : (
-                        <span className="pb-strip-empty-num">
-                          {isCurrent ? '•••' : idx + 1}
-                        </span>
+                {frameLoading ? (
+                  <div className="pb-camera-off-state">
+                    <Loader text="Đang chuẩn bị buồng chụp…" />
+                  </div>
+                ) : (
+                  !cameraOn && (
+                    <div className="pb-camera-off-state">
+                      <Icon name={cameraError ? 'video-slash' : 'camera'} />
+                      <h2>{cameraError ? 'Không thể truy cập camera' : 'Đang mở camera…'}</h2>
+                      <p>
+                        {cameraError ||
+                          'Cho phép trình duyệt dùng camera để bắt đầu chụp.'}
+                      </p>
+                      {cameraError && (
+                        <button
+                          type="button"
+                          className="btn btn-gold"
+                          disabled={cameraBusy}
+                          onClick={() => turnOnCamera()}
+                        >
+                          <Icon name="camera" />{' '}
+                          {cameraBusy ? 'Đang mở camera…' : 'Thử bật lại camera'}
+                        </button>
                       )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                    </div>
+                  )
+                )}
 
-            {/* Real 45-degree mitered green wood frame cutout overlay (9-slice border-image keeps exact 45° corners at any width) */}
-            <div className="pb-booth-wood-overlay" aria-hidden="true" />
+                {countdownValue !== null && (
+                  <div className="pb-countdown-overlay" role="status" aria-live="assertive">
+                    <span className="pb-countdown-slot">
+                      Tấm {(activeSlotIndex ?? 0) + 1} / {requiredShots}
+                    </span>
+                    <strong className="pb-countdown-number" key={countdownValue}>
+                      {countdownValue}
+                    </strong>
+                  </div>
+                )}
+
+                {flashActive && <div className="pb-shutter-flash" aria-hidden="true" />}
+
+              </div>
+
+              {/* Real 45-degree mitered green wood frame cutout overlay (9-slice border-image keeps exact 45° corners at any width) */}
+              <div className="pb-booth-wood-overlay" aria-hidden="true" />
+            </div>
+          </div>
+          <div
+            className="pb-capture-tray"
+            ref={captureTrayRef} tabIndex={0} role="region"
+            aria-label="Khay ảnh vừa chụp"
+          >
+            {Array.from({ length: requiredShots }, (_, idx) => {
+              const shot = photos[idx];
+              const isCurrent = activeSlotIndex === idx;
+              return (
+                <button
+                  key={idx} data-photo-index={idx}
+                  type="button"
+                  className={`pb-strip-slot ${shot ? 'is-filled' : ''} ${isCurrent ? 'is-capturing' : ''}`}
+                  disabled={capturing || !selectedFrame}
+                  onClick={() => handleRetakeSlot(idx)}
+                  title={
+                    shot ? `Bấm để chụp lại ảnh #${idx + 1}` : `Bấm để chụp ảnh #${idx + 1}`
+                  }
+                >
+                  {shot ? (
+                    <>
+                      <img
+                        src={shot}
+                        alt={`Ảnh chụp số ${idx + 1}`}
+                        style={{ filter: activeFilter.cssFilter }}
+                      />
+                      <span className="pb-strip-retake-badge">
+                        <Icon name="rotate-left" />
+                      </span>
+                    </>
+                  ) : (
+                    <span className="pb-strip-empty-num">
+                      {isCurrent ? '•••' : idx + 1}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 

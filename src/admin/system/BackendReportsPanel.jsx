@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import { paymentLabels } from '../../components/OrderActions';
 import Pagination from '../../components/Pagination';
 import { Icon, Loader } from '../../components/UI';
-import { rentalLabels } from '../../utils/rentals';
 import { adminService } from '../../services/adminService';
 import { useShop } from '../../state/ShopContext';
 import { statuses } from '../../utils/shop';
-import { useAccess } from '../commerce/shared';
+import { useAdminAccess } from '../commerce/shared';
 
 const activeLabels = { active: 'Đang hoạt động', inactive: 'Tạm ẩn' };
 const orderLabels = Object.fromEntries(
@@ -27,13 +26,6 @@ const reports = [
     byDate: true,
     states: orderLabels,
   },
-  {
-    key: 'rental_orders',
-    label: 'Đơn cho thuê',
-    icon: 'calendar-check',
-    byDate: true,
-    states: rentalLabels,
-  },
   { key: 'customers', label: 'Khách hàng', icon: 'users', byDate: true },
   {
     key: 'software',
@@ -53,7 +45,7 @@ const reports = [
 
 export default function BackendReportsPanel() {
   const [selected, setSelected] = useState(reports[0]);
-  const can = useAccess();
+  const isAdmin = useAdminAccess();
 
   return (
     <div className="dash-panel dash-backend-reports">
@@ -74,8 +66,8 @@ export default function BackendReportsPanel() {
       <ReportWorkspace
         key={selected.key}
         report={selected}
-        canPreview={can('reports.view')}
-        canExport={can('reports.export')}
+        canPreview={isAdmin}
+        canExport={isAdmin}
       />
     </div>
   );

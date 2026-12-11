@@ -40,7 +40,7 @@ export default function CameraViewer() {
       ) : ready ? (
         <model-viewer
           src="/Models/camera-compressed.glb"
-          alt="3D Camera Model"
+          alt="Mô hình máy ảnh Canon 3D"
           auto-rotate=""
           camera-controls=""
           shadow-intensity="1.5"
@@ -48,10 +48,10 @@ export default function CameraViewer() {
           environment-image="neutral"
           style={{ width: '100%', height: '100%', backgroundColor: 'transparent' }}
         >
-          <div slot="poster">Đang tải mô hình 3D...</div>
+          <div slot="poster">Đang tải mô hình 3D…</div>
         </model-viewer>
       ) : (
-        <p>Đang tải mô hình 3D...</p>
+        <p>Đang tải mô hình 3D…</p>
       )}
     </div>
   );

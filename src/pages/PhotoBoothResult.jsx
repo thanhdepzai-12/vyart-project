@@ -5,6 +5,7 @@ import { useAuth } from '../state/AuthContext';
 import { useShop } from '../state/ShopContext';
 import { photoboothService } from '../services/photoboothService';
 import { frameThemes } from '../photobooth/themeFrames';
+import { revealTrayPhoto } from '../photobooth/photoTray';
 import {
   PHOTOBOOTH_FILTERS,
   composePhotoBoothImage,
@@ -18,6 +19,7 @@ import {
   saveActivePhotoSession,
 } from '../photobooth/sessionStore';
 import '../styles/photobooth.css';
+import '../photobooth/photoTray.css';
 
 const mobileResultQuery = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 
@@ -50,6 +52,11 @@ export default function PhotoBoothResult() {
     () => window.matchMedia?.(mobileResultQuery)?.matches ?? false,
   );
   const [trayCollapsed, setTrayCollapsed] = useState(false);
+  const pickTrayRef = useRef(null);
+  const [revealedPhoto, setRevealedPhoto] = useState(null);
+  useEffect(() => {
+    if (revealedPhoto) revealTrayPhoto(pickTrayRef.current, revealedPhoto.index);
+  }, [revealedPhoto]);
 
   useEffect(() => {
     const media = window.matchMedia?.(mobileResultQuery);
@@ -291,10 +298,9 @@ export default function PhotoBoothResult() {
         <div className="container pb-empty-result">
           <div className="empty-state pb-kiosk-empty-card">
             <Icon name="camera-retro" />
-            <h2>Chưa có ảnh chụp nào trong phiên hiện tại</h2>
+            <h2>Chưa có ảnh để ghép</h2>
             <p className="muted-text">
-              Hãy vào buồng chụp Photo Booth Studio để chụp 4 ảnh, sau đó quay lại đây chọn ảnh điền
-              vào khung.
+              Mở buồng chụp Photo Booth để chụp ảnh, rồi chọn ảnh để ghép vào khung.
             </p>
             <Link to="/photobooth" className="btn btn-gold">
               Mở Photo Booth
@@ -347,11 +353,15 @@ export default function PhotoBoothResult() {
       return;
     }
 
-    toast('Khung đã đủ ảnh! Bấm vào ảnh trên khung để trả về khay hoặc kéo thả để đổi vị trí.', 'info');
+    toast('Khung đã đủ ảnh. Bấm vào ảnh để trả về khay hoặc kéo thả để đổi vị trí.', 'info');
   }
 
   function handleSlotClick(slotIdx) {
     const assignedIdx = slotAssignments[slotIdx];
+    if (assignedIdx != null) {
+      setTrayCollapsed(false);
+      setRevealedPhoto({ index: assignedIdx });
+    }
     if (!isMobile) {
       if (assignedIdx != null) handlePickCapturedPhoto(assignedIdx);
       return;
@@ -461,7 +471,7 @@ export default function PhotoBoothResult() {
   }
 
   function handleDownload() {
-    if (!composed?.previewUrl || !allSlotsFilled) return;
+    if (!composed?.previewUrl || !allSlotsFilled || composing) return;
     const ext = format === 'image/jpeg' ? 'jpg' : 'png';
     const slug = selectedFrame.slug || 'myfcam-photobooth';
     const link = document.createElement('a');
@@ -470,7 +480,6 @@ export default function PhotoBoothResult() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    toast('Đã tải ảnh về thiết bị của bạn.', 'success');
   }
 
   async function handleShare() {
@@ -483,14 +492,14 @@ export default function PhotoBoothResult() {
       const file = new File([composed.blob], `myfcam-photobooth.${ext}`, { type: format });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: 'Ảnh chụp tại MYFCam Photo Booth',
-          text: `Khung ${selectedFrame.name} từ MYFCam Studio`,
+          title: 'Ảnh chụp tại VYART Photo Booth',
+          text: `Khung ${selectedFrame.name} từ VYART Photo Booth`,
           files: [file],
         });
       } else {
         await navigator.share({
-          title: 'MYFCam Photo Booth',
-          text: 'Trải nghiệm chụp ảnh Photo Booth trực tuyến tại MYFCam',
+          title: 'VYART Photo Booth',
+          text: 'Chụp ảnh Photo Booth trên trình duyệt tại VYART',
           url: window.location.origin + '/photobooth',
         });
       }
@@ -504,7 +513,7 @@ export default function PhotoBoothResult() {
   }
 
   async function handleSaveToAccount() {
-    if (!composed?.blob || !allSlotsFilled) return;
+    if (!composed?.blob || !allSlotsFilled || composing || saving) return;
     if (!user) {
       saveActivePhotoSession({
         ...sessionData,
@@ -538,15 +547,18 @@ export default function PhotoBoothResult() {
         saveActivePhotoSession(updatedSession);
       }
 
+      const master = composed.blob.type === 'image/png' ? composed : await composePhotoBoothImage({
+        frame: selectedFrame, photos: assignedPhotos, filterId, format: 'image/png', asBlob: true,
+      });
       const uploaded = await photoboothService.saveSessionPhoto(targetSessionId, {
-        blob: composed.blob,
-        mimeType: format,
-        width: composed.width,
-        height: composed.height,
+        blob: master.blob,
+        mimeType: 'image/png',
+        width: master.width,
+        height: master.height,
         sessionToken: targetSessionToken,
       });
       setSavedPhoto(uploaded);
-      toast('Đã lưu ảnh riêng tư vào tài khoản MYFCam của bạn.', 'success');
+      toast('Đã lưu ảnh vào thư viện riêng của bạn.', 'success');
     } catch (err) {
       toast(err.message || 'Không thể lưu ảnh lên tài khoản. Vui lòng thử lại.', 'error');
     } finally {
@@ -570,6 +582,7 @@ export default function PhotoBoothResult() {
         key={`photo-${photoIdx}`}
         type="button"
         className="pb-captured-pick-card"
+        data-photo-index={photoIdx}
         onClick={() => handlePickCapturedPhoto(photoIdx)}
         aria-label={
           isMobile
@@ -715,6 +728,7 @@ export default function PhotoBoothResult() {
           {trayActions}
           <div
             className="pb-mobile-pick-track"
+            ref={pickTrayRef}
             role="region"
             aria-label="Ảnh đã chụp và ô khung"
             tabIndex={0}
@@ -733,7 +747,7 @@ export default function PhotoBoothResult() {
           </div>
         </div>
       ) : (
-        <div className="pb-captured-pick-grid" role="group" aria-label="Các ảnh vừa chụp">
+        <div className="pb-captured-pick-grid" ref={pickTrayRef} tabIndex={0} role="group" aria-label="Các ảnh vừa chụp">
           {photos.map(renderCapturedPhoto)}
         </div>
       )}
@@ -763,7 +777,7 @@ export default function PhotoBoothResult() {
           <aside className="pb-result-preview-col pb-kiosk-glass">
             <div className="pb-result-preview-box">
               {composing && !composed ? (
-                <Loader text="Đang chuẩn bị khung..." />
+                <Loader text="Đang chuẩn bị khung…" />
               ) : composeError ? (
                 <div className="empty-state" role="alert">
                   <Icon name="triangle-exclamation" />
@@ -890,11 +904,11 @@ export default function PhotoBoothResult() {
               >
                 <Icon name={savedPhoto ? 'check' : 'cloud-arrow-up'} />
                 {saving
-                  ? 'Đang lưu ảnh...'
+                  ? 'Đang lưu ảnh…'
                   : savedPhoto
                     ? 'Đã lưu vào tài khoản'
                     : user
-                      ? 'Lưu vào tài khoản MYFCam'
+                      ? 'Lưu vào tài khoản VYART'
                       : 'Đăng nhập để lưu vào tài khoản'}
               </button>
 
@@ -911,7 +925,7 @@ export default function PhotoBoothResult() {
                   disabled={composing || !composed || !allSlotsFilled || sharing}
                   onClick={handleShare}
                 >
-                  <Icon name="share-nodes" /> {sharing ? 'Đang mở chia sẻ...' : 'Chia sẻ ảnh'}
+                  <Icon name="share-nodes" /> {sharing ? 'Đang mở tùy chọn chia sẻ…' : 'Chia sẻ ảnh'}
                 </button>
               )}
             </div>
