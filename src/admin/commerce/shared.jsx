@@ -4,10 +4,8 @@ import { useAuth } from '../../state/AuthContext';
 import { useShop } from '../../state/ShopContext';
 import { ErrorMessage, Loader } from '../../components/UI';
 
-export function useAccess() {
-  const { user, role } = useAuth();
-  return (...permissions) =>
-    role === 'admin' || permissions.some((permission) => user?.permissions?.includes(permission));
+export function useAdminAccess() {
+  return useAuth().role === 'admin';
 }
 
 export function useAdminAction(reload) {

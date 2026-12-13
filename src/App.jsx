@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { Link, Navigate, Outlet, parsePath, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import { ErrorMessage, Loader } from './components/UI';
+import useDesktopInstaller from './hooks/useDesktopInstaller';
 import { useAuth } from './state/AuthContext';
 import { legacyRoutes, preloadRoute, routeComponents } from './routeModules';
 
@@ -25,12 +26,12 @@ const {
   '/404': NotFound,
 } = routeComponents;
 const titles = {
-  '/': 'Trang chủ',
+  '/': 'Máy ảnh, ống kính và phụ kiện',
   '/products': 'Sản phẩm',
   '/product-detail': 'Chi tiết sản phẩm',
-  '/photobooth': 'Photo Booth',
-  '/photobooth/studio': 'Photo Booth Studio',
-  '/photobooth/result': 'Kết quả Photo Booth',
+  '/photobooth': 'Buồng chụp ảnh',
+  '/photobooth/studio': 'Phòng chụp ảnh',
+  '/photobooth/result': 'Ảnh đã chụp',
   '/login': 'Đăng nhập',
   '/register': 'Đăng ký',
   '/checkout': 'Thanh toán',
@@ -39,10 +40,10 @@ const titles = {
   '/download': 'Tải ứng dụng',
   '/profile': 'Hồ sơ',
   '/admin': 'Quản trị',
-  '/admin/photobooth/frames': 'Quản trị Photo Booth',
-  '/admin/photobooth/frames/create': 'Thêm khung Photo Booth',
-  '/admin/photobooth/categories': 'Danh mục Photo Booth',
-  '/about': 'About Us',
+  '/admin/photobooth/frames': 'Quản trị buồng chụp',
+  '/admin/photobooth/frames/create': 'Thêm khung ảnh',
+  '/admin/photobooth/categories': 'Danh mục khung ảnh',
+  '/about': 'Giới thiệu VYART',
   '/success': 'Đặt hàng thành công',
 };
 function LegacyRoute({ to }) {
@@ -54,14 +55,18 @@ function LegacyRoute({ to }) {
   new URLSearchParams(destination.search).forEach((value, key) => params.set(key, value));
   return <Navigate replace to={{ pathname: destination.pathname, search: params.toString(), hash }} />;
 }
+function DesktopDownloadRoute() {
+  return useDesktopInstaller() ? <Protected /> : <Navigate replace to="/software" />;
+}
+
 function Protected({ admin = false }) {
   const { user, role, loading, error } = useAuth();
   const location = useLocation();
-  if (loading) return <Loader text="Đang kiểm tra đăng nhập..." />;
+  if (loading) return <Loader text="Đang kiểm tra phiên đăng nhập…" />;
   if (error) return <ErrorMessage error={error} />;
   if (!user)
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  if (admin && !['admin', 'staff'].includes(role))
+  if (admin && role !== 'admin')
     return (
       <div className="empty-state" role="alert">
         <h2>Bạn không có quyền truy cập trang quản trị.</h2>
@@ -94,12 +99,12 @@ function RouteEffects() {
   useEffect(() => {
     const resolvedTitle =
       (location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'photos'
-        ? 'Thư viện ảnh Photo Booth'
+        ? 'Thư viện ảnh đã chụp'
         : titles[location.pathname]) ||
       (location.pathname.startsWith('/admin/photobooth/frames/')
-        ? 'Chỉnh sửa khung Photo Booth'
+        ? 'Chỉnh sửa khung ảnh'
         : 'Không tìm thấy trang');
-    document.title = `MYFCam | ${resolvedTitle}`;
+    document.title = `VYART | ${resolvedTitle}`;
     if (!location.hash) {
       window.scrollTo({ top: 0, behavior: 'instant' });
       return;
@@ -143,6 +148,8 @@ export default function App() {
             <Route path="software" element={<Software />} />
             <Route element={<Protected />}>
               <Route path="profile" element={<Profile />} />
+            </Route>
+            <Route element={<DesktopDownloadRoute />}>
               <Route path="download" element={<Download />} />
             </Route>
           </Route>

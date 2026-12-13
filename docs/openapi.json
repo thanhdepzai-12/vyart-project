@@ -1,0 +1,2883 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MYFCam API",
+    "version": "1.0.0",
+    "description": "Backend Phase 2–6. Với yêu cầu thay đổi dữ liệu từ trình duyệt, lấy cookie CSRF và gửi X-XSRF-TOKEN theo Laravel Sanctum."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Identity"
+    },
+    {
+      "name": "Catalog"
+    },
+    {
+      "name": "Sales"
+    },
+    {
+      "name": "Rentals"
+    },
+    {
+      "name": "Software"
+    }
+  ],
+  "paths": {
+    "/sanctum/csrf-cookie": {
+      "get": {
+        "tags": ["Identity"],
+        "summary": "Khởi tạo cookie CSRF",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Thành công, không có nội dung"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": ["Identity"],
+        "summary": "Đăng ký và tạo phiên",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["Identity"],
+        "summary": "Đăng nhập bằng mật khẩu",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["Identity"],
+        "summary": "Đăng xuất",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Thành công, không có nội dung"
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/redirect": {
+      "get": {
+        "tags": ["Identity"],
+        "summary": "Chuyển tới Google OAuth",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Chuyển hướng"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "tags": ["Identity"],
+        "summary": "Xử lý OAuth callback",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Chuyển hướng"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": ["Identity"],
+        "summary": "Yêu cầu đặt lại mật khẩu",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Thành công, không có nội dung"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Email"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": ["Identity"],
+        "summary": "Tiêu thụ mã đặt lại mật khẩu",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Thành công, không có nội dung"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPassword"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password": {
+      "put": {
+        "tags": ["Identity"],
+        "summary": "Đổi mật khẩu",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Thành công, không có nội dung"
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePassword"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile": {
+      "get": {
+        "tags": ["Identity"],
+        "summary": "Lấy hồ sơ người đăng nhập",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Identity"],
+        "summary": "Cập nhật tên tài khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Profile"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Danh sách sản phẩm và bộ lọc",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/products/{key}": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Sản phẩm công khai",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Danh mục công khai",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/brands": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Thương hiệu công khai",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Danh sách quản trị",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Catalog"],
+        "summary": "Tạo sản phẩm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Chi tiết sản phẩm quản trị",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Catalog"],
+        "summary": "Cập nhật sản phẩm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["Catalog"],
+        "summary": "Lưu trữ sản phẩm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Thành công, không có nội dung"
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/images": {
+      "post": {
+        "tags": ["Catalog"],
+        "summary": "Tải ảnh sản phẩm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "primary": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["image"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/stock": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Lịch sử tồn kho",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Catalog"],
+        "summary": "Điều chỉnh kho",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/units": {
+      "get": {
+        "tags": ["Catalog"],
+        "summary": "Danh sách thiết bị theo serial",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Catalog"],
+        "summary": "Thêm thiết bị",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/products/{product}/units/{unit}/maintenance": {
+      "patch": {
+        "tags": ["Catalog"],
+        "summary": "Bảo trì thiết bị",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "unit",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/cart": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Đọc giỏ tài khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Sales"],
+        "summary": "Lưu giỏ tài khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cart"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/merge": {
+      "post": {
+        "tags": ["Sales"],
+        "summary": "Ghép giỏ",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cart"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Đơn bán của tài khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Sales"],
+        "summary": "Tạo đơn và giữ kho",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Checkout"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Xem đơn của tài khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/cancel": {
+      "post": {
+        "tags": ["Sales"],
+        "summary": "Hủy đơn của tài khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/options": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Phương thức hỗ trợ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/payment": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Thông tin chuyển khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/payment/proofs": {
+      "post": {
+        "tags": ["Sales"],
+        "summary": "Gửi ảnh minh chứng",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proof": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["proof"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Lọc đơn theo quyền",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Sales"],
+        "summary": "Tạo đơn hộ khách hàng",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCheckout"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/status": {
+      "patch": {
+        "tags": ["Sales"],
+        "summary": "Cập nhật trạng thái đơn",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/delivery": {
+      "patch": {
+        "tags": ["Sales"],
+        "summary": "Sửa giao hàng",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/payment": {
+      "patch": {
+        "tags": ["Sales"],
+        "summary": "Ghi nhận trạng thái thanh toán",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/payment/proofs/{proof}": {
+      "get": {
+        "tags": ["Sales"],
+        "summary": "Cấp URL riêng tư cho minh chứng",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "proof",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/rentals": {
+      "get": {
+        "tags": ["Rentals"],
+        "summary": "Lịch thuê cá nhân",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/{id}/cancel": {
+      "post": {
+        "tags": ["Rentals"],
+        "summary": "Hủy giữ lịch thuê",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/rentals": {
+      "get": {
+        "tags": ["Rentals"],
+        "summary": "Lịch vận hành",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rentals/{id}/status": {
+      "patch": {
+        "tags": ["Rentals"],
+        "summary": "Xác nhận, bàn giao và nhận lại",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/rentals/{id}/payment": {
+      "post": {
+        "tags": ["Rentals"],
+        "summary": "Ghi nhận tiền thuê",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/software": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Danh mục phần mềm",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/software/purchases": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Giao dịch phần mềm cá nhân",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Software"],
+        "summary": "Tạo giao dịch phần mềm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Purchase"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/software/purchases/{id}/payment": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Thông tin chuyển khoản của giao dịch",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/downloads/software": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Danh sách bộ cài đã phát hành mà tài khoản được tải",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [
+          { "in": "query", "name": "page", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách bản phát hành có phân trang",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Envelope" }
+              }
+            }
+          },
+          "401": { "description": "Yêu cầu đăng nhập" }
+        }
+      }
+    },
+    "/api/v1/downloads/software/{id}": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Cấp URL tải tệp sau khi kiểm tra quyền",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/licenses": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Danh sách bản quyền cá nhân",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{id}/key": {
+      "post": {
+        "tags": ["Software"],
+        "summary": "Hiển thị mã bản quyền một lần",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/licenses/verify": {
+      "post": {
+        "tags": ["Software"],
+        "summary": "Xác minh mã và thiết bị cho ứng dụng",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyLicense"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/software": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Danh mục quản trị phần mềm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Software"],
+        "summary": "Tạo sản phẩm phần mềm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/software/{id}": {
+      "patch": {
+        "tags": ["Software"],
+        "summary": "Sửa sản phẩm phần mềm",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/software/{id}/cover": {
+      "post": {
+        "tags": ["Software"],
+        "summary": "Tải ảnh bìa",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cover": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["cover"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/software/{id}/plans": {
+      "put": {
+        "tags": ["Software"],
+        "summary": "Tạo hoặc cập nhật gói",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/software/{id}/releases": {
+      "post": {
+        "tags": ["Software"],
+        "summary": "Tải bản cài đặt private",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "installer": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "platform": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "is_public_free": {
+                    "type": "boolean"
+                  },
+                  "is_published": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["installer", "version", "platform", "is_public_free", "is_published"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/software/releases/{id}/status": {
+      "patch": {
+        "tags": ["Software"],
+        "summary": "Phát hành hoặc ẩn bản cài đặt",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/software/purchases": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Danh sách thanh toán phần mềm theo quyền",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/software/purchases/{id}/verify": {
+      "post": {
+        "tags": ["Software"],
+        "summary": "Xác nhận giao dịch chuyển khoản",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/licenses": {
+      "get": {
+        "tags": ["Software"],
+        "summary": "Danh sách quản trị bản quyền",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/licenses/{id}/revoke": {
+      "post": {
+        "tags": ["Software"],
+        "summary": "Thu hồi bản quyền",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Yêu cầu đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "myfcam-session"
+      }
+    },
+    "schemas": {
+      "Envelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {},
+          "links": {
+            "type": "object"
+          },
+          "meta": {
+            "type": "object"
+          }
+        },
+        "required": ["success", "data"]
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        },
+        "required": ["email", "password"]
+      },
+      "Register": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true
+          },
+          "password_confirmation": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true
+          }
+        },
+        "required": ["name", "email", "password", "password_confirmation"]
+      },
+      "Email": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": ["email"]
+      },
+      "ResetPassword": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "token": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true
+          },
+          "password_confirmation": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true
+          }
+        },
+        "required": ["email", "token", "password", "password_confirmation"]
+      },
+      "UpdatePassword": {
+        "type": "object",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "format": "password"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true
+          },
+          "password_confirmation": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "writeOnly": true
+          }
+        },
+        "required": ["current_password", "password", "password_confirmation"]
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["name"]
+      },
+      "Cart": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                }
+              },
+              "required": ["product_id", "quantity"]
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "Checkout": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": ["cod", "bank_transfer"]
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                },
+                "expected_price": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": ["product_id", "quantity", "expected_price"]
+            }
+          },
+          "customer_info": {
+            "type": "object",
+            "properties": {
+              "fullName": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": ["fullName", "phone", "address"]
+          }
+        },
+        "required": ["method", "items", "customer_info"]
+      },
+      "AdminCheckout": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": ["cod", "bank_transfer"]
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                },
+                "expected_price": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": ["product_id", "quantity", "expected_price"]
+            }
+          },
+          "customer_info": {
+            "type": "object",
+            "properties": {
+              "fullName": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": ["fullName", "phone", "address"]
+          },
+          "user_id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["method", "items", "customer_info", "user_id"]
+      },
+      "Rental": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["product_id", "starts_at", "ends_at"]
+      },
+      "Purchase": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["plan_id"]
+      },
+      "VerifyLicense": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^MFC-[a-f0-9]{48}$",
+            "writeOnly": true
+          },
+          "device": {
+            "type": "string"
+          }
+        },
+        "required": ["key", "device"]
+      }
+    }
+  }
+}

@@ -40,11 +40,6 @@ export function readPublicResource(path) {
   return null;
 }
 
-export function readPublicResourceEntry(path) {
-  readPublicResource(path);
-  return publicReads.get(path) || null;
-}
-
 export function writePublicResource(path, response) {
   if (!isPublicResource(path) || !response) return;
   const version = response?.catalog_version || null;
@@ -146,7 +141,7 @@ async function send(url, options) {
     return await fetch(url, { credentials: 'include', ...options });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError('Không thể kết nối đến máy chủ MYFCam.');
+    throw new ApiError('Không thể kết nối với VYART. Hãy kiểm tra mạng rồi thử lại.');
   }
 }
 

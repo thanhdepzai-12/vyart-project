@@ -1,0 +1,126 @@
+{
+    "/Images/products/23cfa59a734bd2b53514.png": {
+        "card": "/Images/optimized/catalog-6721dadcd706ae46-card.webp",
+        "detail": "/Images/optimized/catalog-6721dadcd706ae46-detail.webp"
+    },
+    "/Images/products/2a606c63d4f05fd2a4aa.png": {
+        "card": "/Images/optimized/catalog-48a7638ce1c062a5-card.webp",
+        "detail": "/Images/optimized/catalog-48a7638ce1c062a5-detail.webp"
+    },
+    "/Images/products/46fa97298e7b7181a9a9.png": {
+        "card": "/Images/optimized/catalog-48a7638ce1c062a5-card.webp",
+        "detail": "/Images/optimized/catalog-48a7638ce1c062a5-detail.webp"
+    },
+    "/Images/products/48af7ca68b616422622d.png": {
+        "card": "/Images/optimized/catalog-4f2d8bd62feb718d-card.webp",
+        "detail": "/Images/optimized/catalog-4f2d8bd62feb718d-detail.webp"
+    },
+    "/Images/products/513f86d0cf1651ce34a1.png": {
+        "card": "/Images/optimized/catalog-ad28a0f3d4bdbf9d-card.webp",
+        "detail": "/Images/optimized/catalog-ad28a0f3d4bdbf9d-detail.webp"
+    },
+    "/Images/products/5d39c3376f1c8618fb71.png": {
+        "card": "/Images/optimized/catalog-1ce71e39e7e74126-card.webp",
+        "detail": "/Images/optimized/catalog-1ce71e39e7e74126-detail.webp"
+    },
+    "/Images/products/65a41e559effff076e8a.png": {
+        "card": "/Images/optimized/catalog-b31a94ea53749f1c-card.webp",
+        "detail": "/Images/optimized/catalog-b31a94ea53749f1c-detail.webp"
+    },
+    "/Images/products/71434066155db4461ccf.png": {
+        "card": "/Images/optimized/catalog-6b75f61e31cbf997-card.webp",
+        "detail": "/Images/optimized/catalog-6b75f61e31cbf997-detail.webp"
+    },
+    "/Images/products/98682461261aecfbbc19.png": {
+        "card": "/Images/optimized/catalog-e464fdc2710ee73c-card.webp",
+        "detail": "/Images/optimized/catalog-e464fdc2710ee73c-detail.webp"
+    },
+    "/Images/products/a0a6dee4bb45fe94bfe6.png": {
+        "card": "/Images/optimized/catalog-6954f28997866ccd-card.webp",
+        "detail": "/Images/optimized/catalog-6954f28997866ccd-detail.webp"
+    },
+    "/Images/products/abb30d6b837d469857cf.png": {
+        "card": "/Images/optimized/catalog-136ce0b457e932d6-card.webp",
+        "detail": "/Images/optimized/catalog-136ce0b457e932d6-detail.webp"
+    },
+    "/Images/products/b5d2f343d2796385fbdd.png": {
+        "card": "/Images/optimized/catalog-56e996a89edc7d68-card.webp",
+        "detail": "/Images/optimized/catalog-56e996a89edc7d68-detail.webp"
+    },
+    "/Images/products/bc50ae1ab48bf967b5d4.png": {
+        "card": "/Images/optimized/catalog-6b75f61e31cbf997-card.webp",
+        "detail": "/Images/optimized/catalog-6b75f61e31cbf997-detail.webp"
+    },
+    "/Images/products/c89ee6e4a3078aaa058d.png": {
+        "card": "/Images/optimized/catalog-35df405f05bf5afc-card.webp",
+        "detail": "/Images/optimized/catalog-35df405f05bf5afc-detail.webp"
+    },
+    "/Images/products/e180a13b06d160426de2.png": {
+        "card": "/Images/optimized/catalog-10d82537da59a6c1-card.webp",
+        "detail": "/Images/optimized/catalog-10d82537da59a6c1-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/accessories/7mslqmn3tdvaEALBtGja-10d82537da59a6c1.png": {
+        "card": "/Images/optimized/catalog-10d82537da59a6c1-card.webp",
+        "detail": "/Images/optimized/catalog-10d82537da59a6c1-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/accessories/Mr7JLXflqJPZGcm9mbgC-35df405f05bf5afc.png": {
+        "card": "/Images/optimized/catalog-35df405f05bf5afc-card.webp",
+        "detail": "/Images/optimized/catalog-35df405f05bf5afc-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/accessories/bXFaxuCoSf9G4GyU1amu-6954f28997866ccd.png": {
+        "card": "/Images/optimized/catalog-6954f28997866ccd-card.webp",
+        "detail": "/Images/optimized/catalog-6954f28997866ccd-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/accessories/tLGGTNpm8WqlGQWHVNNJ-6721dadcd706ae46.png": {
+        "card": "/Images/optimized/catalog-6721dadcd706ae46-card.webp",
+        "detail": "/Images/optimized/catalog-6721dadcd706ae46-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/accessories/vyJkVnikXU6HUz0FPY8b-4f2d8bd62feb718d.png": {
+        "card": "/Images/optimized/catalog-4f2d8bd62feb718d-card.webp",
+        "detail": "/Images/optimized/catalog-4f2d8bd62feb718d-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/accessories/zFuztHlFpYleZ20hS3Sv-ad28a0f3d4bdbf9d.png": {
+        "card": "/Images/optimized/catalog-ad28a0f3d4bdbf9d-card.webp",
+        "detail": "/Images/optimized/catalog-ad28a0f3d4bdbf9d-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/08WVnpZ6IoECMsZ9WlEP-48a7638ce1c062a5.png": {
+        "card": "/Images/optimized/catalog-48a7638ce1c062a5-card.webp",
+        "detail": "/Images/optimized/catalog-48a7638ce1c062a5-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/5uR2Wsk2ZPWtmbY21RRW-e464fdc2710ee73c.png": {
+        "card": "/Images/optimized/catalog-e464fdc2710ee73c-card.webp",
+        "detail": "/Images/optimized/catalog-e464fdc2710ee73c-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/AvDFMwHPXIdM105ZXykr-1ce71e39e7e74126.png": {
+        "card": "/Images/optimized/catalog-1ce71e39e7e74126-card.webp",
+        "detail": "/Images/optimized/catalog-1ce71e39e7e74126-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/Bq1Mpm7yzDTCPFQby7OH-136ce0b457e932d6.png": {
+        "card": "/Images/optimized/catalog-136ce0b457e932d6-card.webp",
+        "detail": "/Images/optimized/catalog-136ce0b457e932d6-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/K6D6PKDFRV6WvT8GqzbV-48a7638ce1c062a5.png": {
+        "card": "/Images/optimized/catalog-48a7638ce1c062a5-card.webp",
+        "detail": "/Images/optimized/catalog-48a7638ce1c062a5-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/SUvfAublscP7jR0zIOdu-6b75f61e31cbf997.png": {
+        "card": "/Images/optimized/catalog-6b75f61e31cbf997-card.webp",
+        "detail": "/Images/optimized/catalog-6b75f61e31cbf997-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/cPM2xzgi5GTD2NGT1VFY-6b75f61e31cbf997.png": {
+        "card": "/Images/optimized/catalog-6b75f61e31cbf997-card.webp",
+        "detail": "/Images/optimized/catalog-6b75f61e31cbf997-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/eXYetgOfVEuk2giX3tev-56e996a89edc7d68.png": {
+        "card": "/Images/optimized/catalog-56e996a89edc7d68-card.webp",
+        "detail": "/Images/optimized/catalog-56e996a89edc7d68-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/n4CdSuwMeREdzyfQraT6-b31a94ea53749f1c.png": {
+        "card": "/Images/optimized/catalog-b31a94ea53749f1c-card.webp",
+        "detail": "/Images/optimized/catalog-b31a94ea53749f1c-detail.webp"
+    },
+    "https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/products/firebase-import/products/zKdFFJgfXiGzdkVPtgnw-6b75f61e31cbf997.png": {
+        "card": "/Images/optimized/catalog-6b75f61e31cbf997-card.webp",
+        "detail": "/Images/optimized/catalog-6b75f61e31cbf997-detail.webp"
+    }
+}

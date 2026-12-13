@@ -2,19 +2,22 @@
 
 namespace App\Providers;
 
+use App\Enums\UserRole;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
-use App\Services\AdminDashboard\AdminPermissionService;
 use App\Services\Catalog\CatalogCacheService;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -31,6 +34,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Auth::provider('active-users', function ($app, array $config): EloquentUserProvider {
+            return (new EloquentUserProvider($app['hash'], $config['model']))->withQuery(
+                function ($query) use ($app): void {
+                    $request = $app['request'];
+                    $version = $request->hasSession() ? $request->session()->get('account_session_version') : null;
+                    $query->whereNull('disabled_at')->whereIn('role', array_column(UserRole::cases(), 'value'))
+                        ->where(fn ($accounts) => $accounts->whereNull('session_version')
+                            ->when(is_string($version), fn ($active) => $active->orWhere('session_version', $version)));
+                },
+            );
+        });
+        Sanctum::authenticateAccessTokensUsing(fn ($token, bool $valid): bool => $valid
+            && $token->tokenable instanceof User && $token->tokenable->canSignIn());
+
         $invalidateCatalog = static function (): void {
             app(CatalogCacheService::class)->bumpVersion();
         };
@@ -40,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         }
         Product::restored($invalidateCatalog);
         foreach (['catalog.manage', 'inventory.manage', 'sales.manage', 'payments.verify', 'rentals.manage', 'software.manage', 'customers.view', 'photobooth.manage'] as $permission) {
-            Gate::define($permission, fn (User $user): bool => app(AdminPermissionService::class)->hasPermission($user, $permission));
+            Gate::define($permission, fn (User $user): bool => $user->isAdmin());
         }
         Gate::define('catalog.operate', fn (User $user): bool => $user->can('catalog.manage') || $user->can('inventory.manage'));
         Gate::define('sales.review', fn (User $user): bool => $user->can('sales.manage') || $user->can('payments.verify'));

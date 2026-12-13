@@ -5,7 +5,7 @@ export const SECTIONS = {
     label: 'Tổng quan',
     icon: 'chart-pie',
     group: 'overview',
-    description: 'Theo dõi doanh thu, tiền cọc, tồn kho, cho thuê và Photo Booth của cửa hàng.',
+    description: 'Theo dõi doanh thu, tồn kho và hoạt động buồng chụp.',
   },
   products: {
     label: 'Máy ảnh',
@@ -31,35 +31,23 @@ export const SECTIONS = {
     group: 'operations',
     description: 'Theo dõi, xử lý và cập nhật đơn hàng của khách hàng.',
   },
-  rentals: {
-    label: 'Lịch cho thuê',
-    icon: 'calendar-check',
-    group: 'operations',
-    description: 'Xác nhận lịch, bàn giao thiết bị, nhận lại và ghi nhận tiền cọc.',
-  },
   software: {
-    label: 'Phần mềm & Bản quyền',
-    icon: 'laptop-code',
+    label: 'Gói kích hoạt và bộ cài',
+    icon: 'key',
     group: 'operations',
-    description: 'Quản lý gói dịch vụ, bản phát hành, thanh toán và mã bản quyền.',
+    description: 'Quản lý gói phần mềm, giao dịch, mã kích hoạt và bộ cài.',
   },
   photobooth: {
-    label: 'Photo Booth',
+    label: 'Buồng chụp ảnh',
     icon: 'camera-retro',
     group: 'photobooth',
-    description: 'Quản lý khung ảnh PNG, Frame Editor, danh mục và thống kê sử dụng.',
+    description: 'Quản lý khung ảnh PNG, danh mục khung và thống kê sử dụng.',
   },
   users: {
     label: 'Người dùng',
     icon: 'users',
     group: 'system',
     description: 'Tra cứu hồ sơ, quyền truy cập và lịch sử mua hàng.',
-  },
-  staff: {
-    label: 'Nhân viên & Phân quyền',
-    icon: 'user-shield',
-    group: 'system',
-    description: 'Tạo nhân viên và cấu hình ma trận phân quyền chi tiết theo từng phân hệ.',
   },
   reports: {
     label: 'Báo cáo',
@@ -77,7 +65,7 @@ export const SECTIONS = {
     label: 'Cài đặt hệ thống',
     icon: 'gear',
     group: 'system',
-    description: 'Cấu hình cửa hàng, chuyển khoản ngân hàng, chính sách cho thuê và kho.',
+    description: 'Cấu hình cửa hàng và tồn kho.',
   },
   sepay: {
     label: 'Cài đặt thanh toán',
@@ -90,10 +78,9 @@ export const NAV_GROUPS = [
   { key: 'overview', label: 'TỔNG QUAN' },
   { key: 'catalog', label: 'SẢN PHẨM & KHO' },
   { key: 'operations', label: 'BÁN HÀNG & ĐƠN' },
-  { key: 'photobooth', label: 'PHOTO BOOTH' },
+  { key: 'photobooth', label: 'BUỒNG CHỤP ẢNH' },
   { key: 'system', label: 'QUẢN TRỊ & HỆ THỐNG' },
 ];
-export const COLLECTIONS = ['products', 'accessories', 'orders', 'users'];
 export function toDate(value) {
   if (!value) return null;
   const date = value.toDate
@@ -120,7 +107,7 @@ export function inDateRange(value, from = '', to = '') {
   const key = dateKey(value);
   return !!key && (!from || key >= from) && (!to || key <= to);
 }
-export const searchText = (value) =>
+const searchText = (value) =>
   String(value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

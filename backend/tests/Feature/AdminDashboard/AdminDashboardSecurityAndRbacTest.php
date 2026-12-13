@@ -3,12 +3,11 @@
 namespace Tests\Feature\AdminDashboard;
 
 use App\Enums\UserRole;
-use App\Models\Category;
-use App\Models\Permission;
 use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\AdminDashboardSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -22,81 +21,36 @@ class AdminDashboardSecurityAndRbacTest extends TestCase
         $this->seed(AdminDashboardSeeder::class);
     }
 
-    public function test_seeder_is_idempotent_and_registers_permissions_and_settings(): void
+    public function test_settings_seeder_is_idempotent_and_does_not_restore_staff_tables(): void
     {
         $this->seed(AdminDashboardSeeder::class);
 
-        $this->assertSame(12, Permission::query()->count());
+        $this->assertFalse(Schema::hasTable('permissions'));
+        $this->assertFalse(Schema::hasTable('staff_permissions'));
         $this->assertDatabaseHas('settings', ['key' => 'payment.transfer_prefix']);
         $this->assertDatabaseHas('settings', ['key' => 'rental.default_deposit_percent']);
     }
 
-    public function test_admin_creates_staff_with_granular_permissions_and_staff_cannot_escalate(): void
+    public function test_only_admin_can_manage_the_dashboard_and_old_staff_routes_are_gone(): void
     {
         $admin = $this->createUser(UserRole::Admin);
         $customer = $this->createUser(UserRole::Customer);
 
-        // Customer blocked from every admin dashboard endpoint
         Sanctum::actingAs($customer);
         $this->getJson('/api/v1/admin/dashboard/overview')->assertForbidden();
-        $this->getJson('/api/v1/admin/staff')->assertForbidden();
         $this->getJson('/api/v1/admin/audit-logs')->assertForbidden();
         $this->getJson('/api/v1/admin/settings')->assertForbidden();
         $this->getJson('/api/v1/admin/reports/products')->assertForbidden();
 
-        // Admin creates Staff with ONLY dashboard.view and catalog.manage
         Sanctum::actingAs($admin);
-        $createRes = $this->postJson('/api/v1/admin/staff', [
-            'name' => 'Nhan Vien Kho',
-            'email' => 'staff.kho@myfcam.vn',
-            'password' => 'StrongPass123!',
-            'permissions' => ['dashboard.view', 'catalog.manage'],
-        ])->assertCreated()
-            ->assertJsonPath('data.role', 'staff');
-
-        $staffId = $createRes->json('data.id');
-        $staff = User::query()->findOrFail($staffId);
-
-        // Audit log recorded for staff creation
-        $this->assertDatabaseHas('audit_logs', [
-            'actor_id' => $admin->id,
-            'module' => 'staff',
-            'action' => 'staff.created',
-            'target_id' => (string) $staffId,
-        ]);
-
-        // Staff CAN access allowed modules (dashboard + catalog)
-        Sanctum::actingAs($staff);
         $this->getJson('/api/v1/admin/dashboard/overview')->assertOk()
-            ->assertJsonPath('data.finance_visible', false)->assertJsonMissingPath('data.revenue');
-        $this->postJson('/api/v1/admin/catalog/categories', [
-            'name' => 'Medium Format',
-        ])->assertCreated();
-
-        // Staff CANNOT access ungranted sensitive modules or escalate privileges
-        $this->getJson('/api/v1/admin/reports/revenue')->assertForbidden();
-        $this->getJson('/api/v1/admin/reports/revenue/export')->assertForbidden();
-        $this->getJson('/api/v1/admin/audit-logs')->assertForbidden();
-        $this->getJson('/api/v1/admin/settings')->assertForbidden();
-        $this->putJson("/api/v1/admin/staff/{$staffId}/permissions", [
-            'role' => 'admin',
-            'permissions' => ['reports.export'],
-        ])->assertForbidden();
-
-        // Admin grants reports.view & reports.export to Staff -> now allowed
-        Sanctum::actingAs($admin);
-        $this->putJson("/api/v1/admin/staff/{$staffId}/permissions", [
-            'role' => 'staff',
-            'permissions' => ['dashboard.view', 'reports.view', 'reports.export'],
-        ])->assertOk();
-
-        // Admin cannot self-demote
-        $this->putJson("/api/v1/admin/staff/{$admin->id}/permissions", [
-            'role' => 'customer',
-        ])->assertUnprocessable();
-
-        Sanctum::actingAs($staff);
+            ->assertJsonPath('data.finance_visible', true)->assertJsonMissingPath('data.users.staff');
         $this->getJson('/api/v1/admin/reports/revenue')->assertOk();
+        $this->getJson('/api/v1/admin/staff')->assertNotFound();
+        $this->postJson('/api/v1/admin/staff', ['role' => 'staff'])->assertMethodNotAllowed();
+        $this->putJson('/api/v1/admin/staff/'.$customer->id.'/permissions', ['role' => 'staff'])->assertMethodNotAllowed();
+        $this->getJson('/api/v1/admin/permissions')->assertNotFound();
+        $this->assertSame(UserRole::Customer, $customer->refresh()->role);
     }
 
     public function test_admin_can_manage_catalog_metadata_and_system_settings_with_audit_trail(): void

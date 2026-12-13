@@ -1900,7 +1900,7 @@
 .mfc-highlight-value {
   font-size: clamp(46px, 6.2vw, 84px);
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.15;
   letter-spacing: -0.03em;
   background: linear-gradient(180deg, #ffffff 0%, #d8e0dc 52%, #7c8d84 100%);
   -webkit-background-clip: text;
@@ -2234,4 +2234,60 @@
     padding: 7px 11px;
     font-size: 12.5px;
   }
+}
+.input-group .mfc-field-error {
+  margin: 0;
+  color: var(--danger-red);
+  font-size: 0.875rem;
+}
+
+.mfc-confirm-dialog.modal {
+  max-width: 440px;
+  background: var(--bg-color);
+  border: 1px solid var(--border-subtle);
+}
+.mfc-confirm-dialog .modal-body {
+  text-align: center;
+  padding: 24px 22px 20px;
+}
+.mfc-confirm-dialog .modal-footer {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.mfc-confirm-dialog .modal-footer .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mfc-confirm-symbol {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-gold);
+}
+.mfc-confirm-symbol.is-danger {
+  background: rgba(231, 76, 60, 0.1);
+  border-color: rgba(231, 76, 60, 0.5);
+  color: #ffb5ae;
+}
+.mfc-confirm-question {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+.mfc-confirm-note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-muted);
 }

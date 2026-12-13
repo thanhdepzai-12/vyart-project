@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { statuses } from '../utils/shop';
 
@@ -8,7 +8,7 @@ export function Icon({ name, className = '', ...props }) {
   const classes = ['fa-solid', `fa-${name}`, className].filter(Boolean).join(' ');
   return <i className={classes} aria-hidden="true" {...props} />;
 }
-export function Loader({ text = 'Đang tải dữ liệu...' }) {
+export function Loader({ text = 'Đang tải dữ liệu…' }) {
   return (
     <div className="loader-box" role="status">
       <div className="loader-spinner" />
@@ -22,7 +22,7 @@ export function Empty({ children }) {
 export function ErrorMessage({ error }) {
   return (
     <div className="empty-state" role="alert">
-      <p>Không thể tải dữ liệu. Vui lòng kiểm tra kết nối và quyền truy cập.</p>
+      <p>Chưa tải được dữ liệu. Hãy kiểm tra kết nối rồi thử lại.</p>
       <p className="muted-text">{error?.message}</p>
       <button className="btn btn-outline" onClick={() => window.location.reload()}>
         Thử lại
@@ -31,18 +31,20 @@ export function ErrorMessage({ error }) {
   );
 }
 export function Status({ value }) {
-  const [label, color] = statuses[value] || [value || 'UNKNOWN', 'default'];
+  const [label, color] = statuses[value] || [value || 'Chưa rõ', 'default'];
   return <span className={`status-tag status-${color}`}>{label.toUpperCase()}</span>;
 }
-export function Field({ label, name, as = 'input', children, ...props }) {
+export function Field({ label, name, as = 'input', children, error, ...props }) {
   const id = useId();
   const Tag = as;
   return (
     <div className="input-group">
       <label htmlFor={id}>{label}</label>
-      <Tag id={id} name={name} {...props}>
+      <Tag id={id} name={name} aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined} {...props}>
         {children}
       </Tag>
+      {error && <p id={`${id}-error`} className="mfc-field-error" role="alert">{error}</p>}
     </div>
   );
 }
@@ -121,5 +123,59 @@ export function Overlay({ title, close, drawer = false, className = '', children
       </div>
     </div>,
     document.body,
+  );
+}
+
+export function ConfirmDialog({
+  title,
+  question,
+  note,
+  icon = 'circle-question',
+  confirmLabel = 'Xác nhận',
+  cancelLabel = 'Hủy',
+  pendingLabel = 'Đang xử lý…',
+  danger = false,
+  action,
+  close,
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Overlay
+      title={title}
+      className="mfc-confirm-dialog"
+      close={() => {
+        if (!busy) close();
+      }}
+      footer={
+        <>
+          <button type="button" className="btn btn-outline" disabled={busy} onClick={close}>
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            className={`btn ${danger ? 'btn-danger' : 'btn-gold'}`}
+            disabled={busy}
+            onClick={async () => {
+              if (busy) return;
+              setBusy(true);
+              try {
+                if ((await action()) !== false) close();
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Icon name={icon} />
+            {busy ? pendingLabel : confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <div className={`mfc-confirm-symbol${danger ? ' is-danger' : ''}`}>
+        <Icon name={icon} />
+      </div>
+      <h3 className="mfc-confirm-question">{question}</h3>
+      {note && <p className="mfc-confirm-note">{note}</p>}
+    </Overlay>
   );
 }

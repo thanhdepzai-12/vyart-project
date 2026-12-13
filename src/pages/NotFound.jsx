@@ -16,7 +16,7 @@ export default function NotFound() {
           404
         </h1>
         <h2 style={{ color: '#fff', fontSize: '28px', marginTop: '10px', marginBottom: '15px' }}>
-          Lạc đường rồi bạn ơi!
+          Không tìm thấy trang
         </h2>
         <p
           style={{
@@ -27,10 +27,10 @@ export default function NotFound() {
             lineHeight: '1.6',
           }}
         >
-          Trang bạn đang tìm kiếm có thể đã bị xóa, thay đổi tên hoặc tạm thời không thể truy cập.
+          Liên kết có thể đã thay đổi. Bạn có thể quay về trang chủ để tìm sản phẩm.
         </p>
         <Link to="/" className="btn btn-gold">
-          <i className="fa-solid fa-house"></i> VỀ TRANG CHỦ
+          <i className="fa-solid fa-house"></i> Về trang chủ
         </Link>
       </div>
     </>

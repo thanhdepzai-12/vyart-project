@@ -11,6 +11,10 @@ final class GooglePasswordSetup
 
     public function grant(User $user, Session $session): void
     {
+        if ($user->password_configured) {
+            return;
+        }
+
         $session->put(self::SESSION_KEY, [
             'proof' => $this->proof($user),
             'expires_at' => now()->addMinutes(10)->getTimestamp(),
@@ -21,7 +25,8 @@ final class GooglePasswordSetup
     {
         $grant = $session->get(self::SESSION_KEY);
 
-        return isset($grant['proof'], $grant['expires_at'])
+        return ! $user->password_configured
+            && isset($grant['proof'], $grant['expires_at'])
             && $grant['expires_at'] > now()->getTimestamp()
             && hash_equals($grant['proof'], $this->proof($user));
     }

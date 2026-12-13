@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { authService } from '../services/authService';
 import { useAuth } from '../state/AuthContext';
 import { useShop } from '../state/ShopContext';
-import PasswordFields from '../components/PasswordFields';
+import PasswordFields, { usePasswordValidation } from '../components/PasswordFields';
 import PinCodeInput from '../components/PinCodeInput';
 import { Field, Icon } from '../components/UI';
 import '../styles/auth.css';
@@ -16,7 +16,7 @@ const safePath = (path) =>
   !path.includes('\\');
 
 function homeFor(role) {
-  return ['admin', 'staff'].includes(role) ? '/admin' : '/';
+  return role === 'admin' ? '/admin' : '/';
 }
 
 const content = {
@@ -27,12 +27,12 @@ const content = {
   },
   register: {
     title: 'Tạo tài khoản',
-    description: 'Dùng một tài khoản để mua sắm và lưu ảnh Photo Booth.',
+    description: 'Tạo tài khoản để đặt hàng và lưu ảnh Photo Booth.',
     action: 'Đăng ký',
   },
   forgot: {
     title: 'Quên mật khẩu',
-    description: 'Nhập email bạn đã dùng để đăng ký MYFCam.',
+    description: 'Nhập email bạn đã dùng để đăng ký VYART.',
     action: 'Gửi mã xác minh',
   },
   verify: {
@@ -119,9 +119,12 @@ export default function Login() {
   const { title, description, action } = content[mode];
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
+  const validatingPassword = mode === 'register' || mode === 'reset';
+  const validation = usePasswordValidation(`${location.key}:${mode}`);
+  const submitting = useRef(false);
   const heading = useRef(null);
   const previousMode = useRef(mode);
-  const { accept, role, loading, user } = useAuth();
+  const { accept, loading, user } = useAuth();
   const { toast } = useShop();
   const error = failure?.location === location.key ? failure.error : null;
   const errors = error?.errors || {};
@@ -152,28 +155,28 @@ export default function Login() {
     sessionStorage.removeItem(googleReturnKey);
     if (oauth === 'success' && user) {
       if (user.google_password_setup_available) {
-        navigate('/profile?tab=account#account-password', {
-          replace: true,
-          state: safePath(from) ? { returnAfterPassword: from } : null,
-        });
+        navigate('/profile?tab=account#account-password', { replace: true });
         return;
       }
-      navigate(safePath(from) ? from : homeFor(role), { replace: true });
+      navigate(safePath(from) ? from : '/', { replace: true });
       return;
     }
     const messages = {
-      unavailable: 'Đăng nhập Google chưa được cấu hình.',
+      unavailable: 'Đăng nhập bằng Google hiện chưa khả dụng.',
       email_in_use: 'Email này đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.',
     };
     toast(messages[oauth] || 'Không thể đăng nhập bằng Google. Vui lòng thử lại.', 'error');
     navigate('/login', { replace: true, state: safePath(from) ? { from } : null });
-  }, [loading, navigate, oauth, role, toast, user]);
+  }, [loading, navigate, oauth, toast, user]);
 
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
-    const body = Object.fromEntries(new FormData(event.currentTarget));
+    if (submitting.current) return;
+    const form = event.currentTarget;
     setFailure(null);
+    if (validatingPassword && !validation.validate(form)) return;
+    const body = Object.fromEntries(new FormData(form));
+    submitting.current = true;
     setBusy(true);
     try {
       if (mode === 'forgot') {
@@ -201,6 +204,7 @@ export default function Login() {
     } catch (error) {
       setFailure({ location: location.key, error });
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -213,7 +217,8 @@ export default function Login() {
   }
 
   async function resendCode() {
-    if (busy || resendSeconds > 0) return;
+    if (submitting.current || resendSeconds > 0) return;
+    submitting.current = true;
     setBusy(true);
     setFailure(null);
     try {
@@ -221,6 +226,7 @@ export default function Login() {
     } catch (error) {
       setFailure({ location: location.key, error });
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -367,12 +373,21 @@ export default function Login() {
                     </Link>
                   </div>
                 )}
-                {(mode === 'register' || mode === 'reset') && (
+                {validatingPassword && (
                   <PasswordFields
                     field={AuthField}
                     passwordLabel={mode === 'register' ? 'Mật khẩu' : 'Mật khẩu mới'}
                     hint={mode === 'register' ? 'Ít nhất 8 ký tự.' : undefined}
                     errors={errors}
+                    validation={validation}
+                    onEdit={() => {
+                      if (errors.password || errors.password_confirmation) {
+                        const { password, password_confirmation, ...remainingErrors } = errors;
+                        setFailure(Object.keys(remainingErrors).length
+                          ? { location: location.key, error: { ...error, errors: remainingErrors } }
+                          : null);
+                      }
+                    }}
                   />
                 )}
                 {formError && (

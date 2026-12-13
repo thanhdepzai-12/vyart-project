@@ -10,6 +10,7 @@ import AddressBook from '../components/AddressBook';
 import BankInstructions from '../components/BankInstructions';
 import SepaySettings from '../components/SepaySettings';
 import useApiResource from '../hooks/useApiResource';
+import useDesktopInstaller from '../hooks/useDesktopInstaller';
 import Pagination from '../components/Pagination';
 import PinCodeInput from '../components/PinCodeInput';
 import OrderActions, { paymentLabels } from '../components/OrderActions';
@@ -24,7 +25,7 @@ const accountLinks = [
   { key: 'addresses', label: 'Địa chỉ giao hàng', icon: 'location-dot', to: '/profile?tab=addresses' },
   { key: 'history', label: 'Lịch sử giao dịch', icon: 'receipt', to: '/profile?tab=history&type=software' },
   { key: 'software', label: 'Phần mềm của tôi', icon: 'key', to: '/profile?tab=software' },
-  { key: 'photos', label: 'Ảnh Photo Booth', icon: 'images', to: '/profile?tab=photos' },
+  { key: 'photos', label: 'Ảnh đã chụp', icon: 'images', to: '/profile?tab=photos' },
 ];
 
 const historyLinks = [
@@ -77,9 +78,9 @@ export default function Profile() {
     setSigningOut(true);
     try {
       await logout(() => navigate('/', { replace: true }));
-      toast('Đã đăng xuất!', 'success');
+      toast('Đã đăng xuất.', 'success');
     } catch {
-      toast('Lỗi đăng xuất', 'error');
+      toast('Chưa thể đăng xuất. Hãy thử lại.', 'error');
       setSigningOut(false);
     }
   }
@@ -102,7 +103,7 @@ export default function Profile() {
           ))}
           {desktopAdmin.data?.available && (
             <Link to={desktopAdminProfile} aria-current={view === 'photobooth' ? 'page' : undefined}>
-              <Icon name="camera" /> Quản trị Photo Booth
+              <Icon name="camera" /> Quản trị buồng chụp
             </Link>
           )}
         </nav>
@@ -149,7 +150,7 @@ export default function Profile() {
         )}
         {view === 'photos' && (
           <>
-            <h1 id="account-panel-title">Ảnh Photo Booth</h1>
+            <h1 id="account-panel-title">Ảnh đã chụp</h1>
             <Suspense fallback={<Loader text="Đang tải thư viện ảnh của bạn..." />}>
               <ProfilePhotos />
             </Suspense>
@@ -157,9 +158,9 @@ export default function Profile() {
         )}
         {view === 'photobooth' && (
           <>
-            <h1 id="account-panel-title">Quản trị Photo Booth</h1>
+            <h1 id="account-panel-title">Quản trị buồng chụp</h1>
             {params.get('payments') === 'sepay' ? <>
-              <Link className="btn btn-outline" to={desktopAdminProfile}>Quay lại quản trị Photo Booth</Link>
+              <Link className="btn btn-outline" to={desktopAdminProfile}>Quay lại quản trị buồng chụp</Link>
               <SepaySettings scope="booth" />
             </> : <ProfilePhotoBooth access={desktopAdmin} />}
           </>
@@ -176,7 +177,7 @@ function ProfilePhotoBooth({ access }) {
   if (!access.data?.available) {
     return (
       <div className="mfc-sw-key-banner">
-        <p>Mở mục Phần mềm của tôi và chọn Xem mã kết nối và PIN để thiết lập Photo Booth.</p>
+        <p>Mở mục Phần mềm của tôi và chọn Xem mã kết nối và PIN để thiết lập buồng chụp.</p>
         <Link className="btn btn-outline" to="/profile?tab=software">Phần mềm của tôi</Link>
       </div>
     );
@@ -185,7 +186,7 @@ function ProfilePhotoBooth({ access }) {
   const origin = desktopServerOrigin();
   return (
     <div className="mfc-sw-key-banner account-booth-setup">
-      <p>Mở trang quản trị, dán mã access API <code>MFC-…</code> để kích hoạt rồi đăng nhập bằng PIN đã đặt trong tài khoản.</p>
+      <p>Mở trang quản trị, dán mã kích hoạt <code>MFC-…</code> rồi đăng nhập bằng PIN đã đặt trong tài khoản.</p>
       <div className="mfc-commerce-actions">
         <a className="btn btn-gold" href={desktopAdminUrl(access.data.workspace)} target="_blank" rel="noopener noreferrer">
           Mở trang quản trị <Icon name="arrow-up-right-from-square" />
@@ -193,7 +194,7 @@ function ProfilePhotoBooth({ access }) {
         <Link className="btn btn-outline" to="/profile?tab=software">Xem mã kết nối và PIN</Link>
         <Link className="btn btn-outline" to="/profile?tab=photobooth&payments=sepay">Cài đặt thanh toán</Link>
       </div>
-      <p>Trong trang quản trị, vào <strong>Máy chụp</strong> và cấp token <code>MFC-DEVICE-…</code>. Trong app Windows, dán địa chỉ bên dưới và token của máy, rồi nhập mã ghép nối 6 số.</p>
+      <p>Trong trang quản trị, vào <strong>Máy chụp</strong> và cấp mã kết nối <code>MFC-DEVICE-…</code>. Trong ứng dụng Windows, nhập mã kết nối rồi nhập mã ghép nối 6 số.</p>
       <p><strong>Địa chỉ máy chủ</strong></p>
       <code className="mfc-license-key">{origin}</code>
       <div className="mfc-commerce-actions">
@@ -334,6 +335,7 @@ function ProfileOrders({ requestedOrder }) {
 }
 
 function ProfileSoftware({ paymentId, purchaseHistory = false, desktopAccess, onDesktopCredentials }) {
+  const canDownloadInstaller = useDesktopInstaller();
   const { toast } = useShop();
   const [purchasePage, setPurchasePage] = useState(1);
   const [licensePage, setLicensePage] = useState(1);
@@ -433,7 +435,7 @@ function ProfileSoftware({ paymentId, purchaseHistory = false, desktopAccess, on
       {credentials.key ? (
         <div className="mfc-desktop-credentials-key">
           <div>
-            <span className="mfc-desktop-credentials-label">Mã Access Token (kết nối ứng dụng)</span>
+            <span className="mfc-desktop-credentials-label">Mã kích hoạt</span>
             <code className="mfc-license-key">{credentials.key}</code>
           </div>
           <button type="button" className="btn btn-outline" onClick={() => void copyDesktopValue(credentials.key, toast)}>
@@ -563,8 +565,8 @@ function ProfileSoftware({ paymentId, purchaseHistory = false, desktopAccess, on
         <section id="software-licenses" className="mfc-sw-panel-block">
           <div className="mfc-sw-panel-head">
             <h2>Bản quyền của tôi</h2>
-            {(issuedKey || licenses.data?.some((license) => license.active)) && (
-              <Link className="btn btn-gold mfc-sw-row-btn mfc-desktop-only" to="/download">
+            {canDownloadInstaller && (issuedKey || licenses.data?.some((license) => license.active)) && (
+              <Link className="btn btn-gold mfc-sw-row-btn" to="/download">
                 Tải ứng dụng
               </Link>
             )}
@@ -576,8 +578,7 @@ function ProfileSoftware({ paymentId, purchaseHistory = false, desktopAccess, on
           {issuedKey && (
             <div className="mfc-sw-key-banner" role="status">
               <p>
-                Mã kích hoạt vào app MYFCam Photo Booth (đồng thời đã gửi về email của bạn — hãy lưu
-                lại vì mã chỉ hiển thị một lần):
+                Dùng mã này để kích hoạt VYART Photo Booth. Mã chỉ hiện một lần và cũng được gửi đến email của bạn.
               </p>
               <code className="mfc-license-key">{issuedKey}</code>
               <div className="mfc-commerce-actions">
@@ -593,7 +594,7 @@ function ProfileSoftware({ paymentId, purchaseHistory = false, desktopAccess, on
                     }
                   }}
                 >
-                  Sao chép mã vào app
+                  Sao chép mã kích hoạt
                 </button>
                 <button type="button" className="btn btn-outline" onClick={() => setIssuedKey(null)}>
                   Đã lưu mã

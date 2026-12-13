@@ -11,7 +11,7 @@ import { registerCatalogView } from '../services/catalogFreshness';
 
 export default function useApiResource(
   path,
-  { watchCatalog = false, keepPreviousData = false } = {},
+  { watchCatalog = false, keepPreviousData = false, revalidateOnMount = false } = {},
 ) {
   const viewId = useId();
   const [result, setResult] = useState(() => {
@@ -39,7 +39,7 @@ export default function useApiResource(
 
     // For catalog resources that already have valid cached data, render immediately
     // and let catalogFreshness check versions in the background without silently mutating UI.
-    if (isCatalog && cached && revision === 0) {
+    if (isCatalog && cached && revision === 0 && !revalidateOnMount) {
       setResult((prev) =>
         prev?.path === path && prev?.revision === revision && prev?.response === cached
           ? prev
@@ -53,7 +53,7 @@ export default function useApiResource(
     const controller = isPublic ? null : new AbortController();
     const request = controller
       ? apiRequest(path, { signal: controller.signal })
-      : requestPublicResource(path, { force: revision > 0 });
+      : requestPublicResource(path, { force: revision > 0 || revalidateOnMount });
 
     request
       .then((response) => {
@@ -75,7 +75,7 @@ export default function useApiResource(
       active = false;
       controller?.abort();
     };
-  }, [path, revision]);
+  }, [path, revision, revalidateOnMount]);
 
   const current = result?.path === path && result?.revision === revision ? result : null;
   const publicCached = path ? readPublicResource(path) : null;

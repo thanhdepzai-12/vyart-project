@@ -32,7 +32,7 @@ class PasswordRecoveryService
     {
         $delivery = DB::transaction(function () use ($email): ?array {
             $user = $this->users->byEmail($email, lock: true);
-            if (! $user) {
+            if (! $user?->canSignIn()) {
                 return null;
             }
             $record = $this->codes->find($user);
@@ -62,7 +62,7 @@ class PasswordRecoveryService
     {
         $token = DB::transaction(function () use ($email, $code): ?string {
             $user = $this->users->byEmail($email, lock: true);
-            $record = $user ? $this->codes->find($user) : null;
+            $record = $user?->canSignIn() ? $this->codes->find($user) : null;
             if (! $record?->code_hash || ! $record->expires_at->isFuture() || $record->attempts >= self::MAX_ATTEMPTS) {
                 return null;
             }
@@ -92,7 +92,7 @@ class PasswordRecoveryService
     {
         $account = DB::transaction(function () use ($data): ?User {
             $user = $this->users->byEmail($data['email'], lock: true);
-            if (! $user) {
+            if (! $user?->canSignIn()) {
                 return null;
             }
 
@@ -108,6 +108,7 @@ class PasswordRecoveryService
 
             $this->users->update($user, [
                 'password' => $data['password'], 'remember_token' => Str::random(60),
+                'password_configured' => true,
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ]);
             $this->users->revokeSessions($user);

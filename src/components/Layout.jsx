@@ -4,7 +4,8 @@ import { useAuth } from '../state/AuthContext';
 import { useShop } from '../state/ShopContext';
 import { currency, itemKey } from '../utils/shop';
 import { productImageSrc, productImageSrcSet } from '../utils/assets';
-import { Icon, Loader, Overlay } from './UI';
+import { ConfirmDialog, Icon, Loader, Overlay } from './UI';
+import useDesktopInstaller from '../hooks/useDesktopInstaller';
 import CatalogUpdateToast from './CatalogUpdateToast';
 
 const storefrontLogo = '/Images/vyart-silver.png';
@@ -14,9 +15,12 @@ export default function Layout({ showHeader = true, showFooter = true }) {
   const { cart, count, total, dispatch, drawer, setDrawer, toast } = useShop();
   const location = useLocation();
   const navigate = useNavigate();
+  const canDownloadInstaller = useDesktopInstaller();
   const [scrolled, setScrolled] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState(null);
   useEffect(() => {
     setDrawer(null);
+    setPendingRemove(null);
   }, [location.pathname, location.search, setDrawer]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -27,17 +31,17 @@ export default function Layout({ showHeader = true, showFooter = true }) {
   async function signout() {
     try {
       await logout();
-      toast('Đã đăng xuất!', 'success');
+      toast('Đã đăng xuất.', 'success');
       setDrawer(null);
       navigate('/');
     } catch {
-      toast('Lỗi đăng xuất. Vui lòng thử lại.', 'error');
+      toast('Chưa thể đăng xuất. Hãy thử lại.', 'error');
     }
   }
   const links = (
     <>
       <NavLink to="/" end>
-        Home
+        Trang chủ
       </NavLink>
       <NavLink
         to="/products"
@@ -45,24 +49,20 @@ export default function Layout({ showHeader = true, showFooter = true }) {
           isActive || location.pathname === '/product-detail' ? 'active' : ''
         }
       >
-        Products
+        Sản phẩm
       </NavLink>
-      <NavLink to="/photobooth">Photo Booth</NavLink>
+      <NavLink to="/photobooth">Buồng chụp ảnh</NavLink>
       <NavLink to="/software">Phần mềm</NavLink>
-      <NavLink
-        to="/download"
-        className={({ isActive }) =>
-          ['mfc-desktop-only', isActive ? 'active' : ''].filter(Boolean).join(' ')
-        }
-        onClick={() => setDrawer(null)}
-      >
-        Tải phần mềm
-      </NavLink>
-      <NavLink to="/about">About Us</NavLink>
+      {canDownloadInstaller && (
+        <NavLink to="/download" onClick={() => setDrawer(null)}>
+          Tải phần mềm
+        </NavLink>
+      )}
+      <NavLink to="/about">Giới thiệu</NavLink>
       <Link to="/#contact" onClick={() => setDrawer(null)}>
-        Contact
+        Liên hệ
       </Link>
-      {user && ['admin', 'staff'].includes(role) && (
+      {user && role === 'admin' && (
         <NavLink to="/admin" className="admin-nav-link" onClick={() => setDrawer(null)}>
           <Icon name="user-shield" /> Quản trị
         </NavLink>
@@ -127,7 +127,7 @@ export default function Layout({ showHeader = true, showFooter = true }) {
               <button
                 className="mobile-menu-btn icon-btn"
                 type="button"
-                aria-label="Mở menu"
+                aria-label="Mở điều hướng"
                 aria-expanded={drawer === 'menu'}
                 onClick={() => setDrawer('menu')}
               >
@@ -159,45 +159,44 @@ export default function Layout({ showHeader = true, showFooter = true }) {
                     />
                   </Link>
                   <p>
-                    Unleash the Raze within. Transform every frame into a masterpiece of chaos and
-                    color.
+                    Máy ảnh, ống kính và phụ kiện cho nhu cầu chụp ảnh và quay video.
                   </p>
                 </div>
                 <div className="footer-links">
-                  <h3>EXPLORE</h3>
+                  <h3>Khám phá</h3>
                   <ul>
                     <li>
-                      <Link to="/">Home</Link>
+                      <Link to="/">Trang chủ</Link>
                     </li>
                     <li>
-                      <Link to="/products">Products</Link>
+                      <Link to="/products">Sản phẩm</Link>
                     </li>
                     <li>
-                      <Link to="/photobooth">Photo Booth</Link>
+                      <Link to="/photobooth">Buồng chụp ảnh</Link>
                     </li>
                   </ul>
                 </div>
                 <div className="footer-links">
-                  <h3>SUPPORT</h3>
+                  <h3>Hỗ trợ</h3>
                   <ul>
                     <li>
-                      <Link to="/#contact">FAQ</Link>
+                      <Link to="/#contact">Liên hệ</Link>
                     </li>
                     <li>
-                      <Link to="/#contact">Warranty</Link>
+                      <Link to="/#contact">Hỏi về bảo hành</Link>
                     </li>
                   </ul>
                 </div>
               </div>
               <div className="footer-bottom">
-                <p>© 2026 MYFCam. All rights reserved.</p>
+                <p>© 2026 VYART. Bảo lưu mọi quyền.</p>
               </div>
             </div>
           </footer>
         </div>
       )}
       {drawer === 'menu' && (
-        <Overlay drawer title="MENU" className="mobile-drawer-panel" close={() => setDrawer(null)}>
+        <Overlay drawer title="Điều hướng" className="mobile-drawer-panel" close={() => setDrawer(null)}>
           <div className="mobile-menu-links">
             {links}
             <div className="mobile-menu-divider" />
@@ -212,14 +211,14 @@ export default function Layout({ showHeader = true, showFooter = true }) {
       {drawer === 'cart' && (
         <Overlay
           drawer
-          title="GIỎ HÀNG CỦA BẠN"
+          title="Giỏ hàng của bạn"
           className="cart-drawer-panel"
           close={() => setDrawer(null)}
           footer={
             cart.length > 0 && (
               <>
                 <div className="cart-total-row">
-                  <span>Tổng cộng:</span>
+                  <span>Tổng cộng</span>
                   <strong>{currency(total)}</strong>
                 </div>
                 <Link
@@ -227,7 +226,7 @@ export default function Layout({ showHeader = true, showFooter = true }) {
                   onClick={() => setDrawer(null)}
                   to="/checkout"
                 >
-                  TIẾN HÀNH THANH TOÁN
+                  Thanh toán
                 </Link>
               </>
             )
@@ -236,9 +235,9 @@ export default function Layout({ showHeader = true, showFooter = true }) {
           {!cart.length ? (
             <div className="cart-empty-box">
               <Icon name="cart-shopping" />
-              <p>Giỏ hàng đang trống</p>
+              <p>Giỏ hàng đang trống.</p>
               <Link className="btn btn-gold" onClick={() => setDrawer(null)} to="/products">
-                Tiếp tục mua sắm
+                Xem sản phẩm
               </Link>
             </div>
           ) : (
@@ -256,12 +255,10 @@ export default function Layout({ showHeader = true, showFooter = true }) {
                   <div className="cart-item-heading">
                     <div className="cart-item-title">{item.title}</div>
                     <button
+                      type="button"
                       className="cart-remove-btn"
                       aria-label={`Xóa ${item.title}`}
-                      onClick={() => {
-                        if (window.confirm('Xóa khỏi giỏ hàng?'))
-                          dispatch({ type: 'remove', key: itemKey(item) });
-                      }}
+                      onClick={() => setPendingRemove(item)}
                     >
                       <Icon name="trash" />
                     </button>
@@ -292,6 +289,22 @@ export default function Layout({ showHeader = true, showFooter = true }) {
             ))
           )}
         </Overlay>
+      )}
+      {pendingRemove && (
+        <ConfirmDialog
+          title="Xóa khỏi giỏ hàng"
+          question={`Xóa "${pendingRemove.title}" khỏi giỏ hàng?`}
+          note="Bạn có thể thêm lại sản phẩm này bất cứ lúc nào từ cửa hàng."
+          icon="trash-can"
+          confirmLabel="Xóa sản phẩm"
+          pendingLabel="Đang xóa…"
+          danger
+          action={() => {
+            dispatch({ type: 'remove', key: itemKey(pendingRemove) });
+            return true;
+          }}
+          close={() => setPendingRemove(null)}
+        />
       )}
       <CatalogUpdateToast />
     </>

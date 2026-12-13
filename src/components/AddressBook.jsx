@@ -7,6 +7,8 @@ import { ErrorMessage, Field, Loader } from './UI';
 import vnAddresses from '../data/vnAddresses.json';
 import '../styles/checkout.css';
 
+const otherAddress = '__other__';
+
 export default function AddressBook({ returnToCheckout }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -17,6 +19,9 @@ export default function AddressBook({ returnToCheckout }) {
   const [error, setError] = useState('');
   const wards = vnAddresses.find(({ province }) => province === location.province)?.wards ?? [];
   const streets = wards.find(({ name }) => name === location.ward)?.streets ?? [];
+  const manualProvince = location.province === otherAddress;
+  const manualWard = manualProvince || location.ward === otherAddress;
+  const manualStreet = manualWard || location.street === otherAddress;
 
   async function save(path, method, body) {
     if (busy) return;
@@ -45,7 +50,7 @@ export default function AddressBook({ returnToCheckout }) {
 
   return (
     <div className="account-address-book">
-      {returnToCheckout && saved.length === 0 && <p className="muted-text">Lưu địa chỉ nhận hàng để tiếp tục đặt đơn.</p>}
+      {returnToCheckout && saved.length === 0 && <p className="muted-text">Thêm địa chỉ nhận hàng để tiếp tục đặt đơn.</p>}
       {saved.map((address) => (
         <div className="mfc-sw-row-card" key={address.id}>
           <div className="mfc-sw-row-info">
@@ -75,23 +80,39 @@ export default function AddressBook({ returnToCheckout }) {
             </div>
             <Field label="Số điện thoại" name="phone" type="tel" autoComplete="tel" placeholder="0901 234 567" maxLength={35} required />
             <div className="mfc-co-address-grid">
-              <Field label="Tỉnh / Thành phố" name="province" as="select" value={location.province}
-                onChange={(event) => setLocation({ province: event.target.value, ward: '', street: '' })} required>
-                <option value="">Chọn Tỉnh / Thành phố</option>
-                {vnAddresses.map(({ province }) => <option key={province}>{province}</option>)}
-              </Field>
-              <Field label="Phường / Xã" name="ward" as="select" value={location.ward} disabled={!location.province}
-                onChange={(event) => setLocation({ ...location, ward: event.target.value, street: '' })} required>
-                <option value="">{location.province ? 'Chọn Phường / Xã' : 'Chọn Tỉnh trước'}</option>
-                {wards.map(({ name }) => <option key={name}>{name}</option>)}
-              </Field>
-              <Field label="Tên đường" name="street" as="select" value={location.street} disabled={!location.ward}
-                onChange={(event) => setLocation({ ...location, street: event.target.value })}>
-                <option value="">{location.ward ? 'Chọn Tên đường (tùy chọn)' : 'Chọn Phường trước'}</option>
-                {streets.map((street) => <option key={street}>{street}</option>)}
-              </Field>
+              <div className="mfc-co-address-field">
+                <Field label="Tỉnh hoặc thành phố" name={manualProvince ? undefined : 'province'} as="select"
+                  value={location.province} onChange={(event) => setLocation({ province: event.target.value, ward: '', street: '' })} required>
+                  <option value="">Chọn Tỉnh hoặc thành phố</option>
+                  {vnAddresses.map(({ province }) => <option key={province}>{province}</option>)}
+                  <option value={otherAddress}>Tỉnh hoặc thành phố khác</option>
+                </Field>
+                {manualProvince && <Field label="Nhập tỉnh hoặc thành phố" name="province" maxLength={100} required />}
+              </div>
+              <div className="mfc-co-address-field">
+                {!manualProvince && (
+                  <Field label="Phường hoặc xã" name={manualWard ? undefined : 'ward'} as="select" value={location.ward}
+                    disabled={!location.province} onChange={(event) => setLocation({ ...location, ward: event.target.value, street: '' })} required>
+                    <option value="">{location.province ? 'Chọn Phường hoặc xã' : 'Chọn tỉnh hoặc thành phố trước'}</option>
+                    {wards.map(({ name }) => <option key={name}>{name}</option>)}
+                    <option value={otherAddress}>Phường hoặc xã khác</option>
+                  </Field>
+                )}
+                {manualWard && <Field label="Nhập phường hoặc xã" name="ward" maxLength={100} required />}
+              </div>
+              <div className="mfc-co-address-field">
+                {!manualWard && (
+                  <Field label="Tên đường" name={manualStreet ? undefined : 'street'} as="select" value={location.street}
+                    disabled={!location.ward} onChange={(event) => setLocation({ ...location, street: event.target.value })}>
+                    <option value="">{location.ward ? 'Chọn tên đường (tùy chọn)' : 'Chọn phường hoặc xã trước'}</option>
+                    {streets.map((street) => <option key={street}>{street}</option>)}
+                    <option value={otherAddress}>Tên đường khác</option>
+                  </Field>
+                )}
+                {manualStreet && <Field label="Nhập tên đường (tùy chọn)" name="street" maxLength={100} />}
+              </div>
             </div>
-            <Field label="Địa chỉ giao hàng chi tiết" name="detail" autoComplete="street-address"
+            <Field label="Địa chỉ cụ thể" name="detail" autoComplete="street-address"
               placeholder="Số nhà, ngõ, tòa nhà" maxLength={190} required />
             <div className="mfc-commerce-actions">
               <button className="btn btn-gold" disabled={busy}>Lưu địa chỉ</button>

@@ -1,0 +1,196 @@
+:root {
+  color-scheme: light;
+  --share-bg-top: #ffffff;
+  --share-bg-mid: #f6f7f9;
+  --share-bg-end: #e9ecf0;
+  --share-surface-start: #ffffff;
+  --share-surface-end: #f3f5f8;
+  --share-border: #dce1e7;
+  --share-border-strong: #c4ccd6;
+  --share-ink: #1d2229;
+  --share-muted: #6c7582;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  color: var(--share-ink);
+  background-color: var(--share-bg-mid);
+  background-image:
+    radial-gradient(ellipse 85% 55% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 68%),
+    linear-gradient(180deg, var(--share-bg-top) 0%, var(--share-bg-mid) 52%, var(--share-bg-end) 100%);
+  display: grid;
+  place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-photo-share] {
+  width: min(100%, 540px);
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 28px 24px 26px;
+  border-radius: 26px;
+  background: linear-gradient(165deg, var(--share-surface-start) 0%, #f8f9fb 58%, var(--share-surface-end) 100%);
+  border: 1px solid var(--share-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 24px 56px rgba(28, 36, 48, 0.07),
+    0 4px 14px rgba(28, 36, 48, 0.04);
+  text-align: center;
+}
+
+header {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+header p {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f2f5 55%, #e3e7ec 100%);
+  border: 1px solid var(--share-border);
+  box-shadow: inset 0 1px 0 #ffffff;
+  color: #5b6470;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5.4vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  background: linear-gradient(180deg, #1a1f26 0%, #4b5461 58%, #858f9c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+figure {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffffff 0%, #f2f4f7 52%, #e6eaef 100%);
+  border: 1px solid #dfe4ea;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(180, 190, 202, 0.35),
+    0 12px 28px rgba(32, 40, 52, 0.06);
+}
+
+figure img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 62vh;
+  max-height: 62svh;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(24, 32, 44, 0.12);
+}
+
+figure img[hidden] {
+  display: none;
+}
+
+.photo-actions {
+  width: min(100%, 21rem);
+  display: grid;
+  gap: 12px;
+}
+
+#save-photo {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f3f6 46%, #d9dfe6 100%);
+  border: 1px solid var(--share-border-strong);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 8px 20px rgba(30, 40, 52, 0.1),
+    0 1px 2px rgba(30, 40, 52, 0.08);
+  color: var(--share-ink);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+#save-photo:hover:not([aria-disabled='true']) {
+  background: linear-gradient(180deg, #ffffff 0%, #f7f8fa 42%, #e2e7ed 100%);
+  border-color: #aeb8c4;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 12px 26px rgba(30, 40, 52, 0.13);
+}
+
+#save-photo:active:not([aria-disabled='true']) {
+  transform: translateY(0);
+  background: linear-gradient(180deg, #eceff3 0%, #e1e6ec 100%);
+}
+
+#save-photo:focus-visible {
+  outline: 2px solid #8a94a2;
+  outline-offset: 4px;
+}
+
+#save-photo[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: wait;
+  box-shadow: none;
+}
+
+#save-photo[hidden] {
+  display: none;
+}
+
+#photo-status {
+  margin: 0;
+  color: var(--share-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  }
+
+  [data-photo-share] {
+    gap: 16px;
+    padding: 22px 16px 20px;
+    border-radius: 22px;
+  }
+
+  figure {
+    padding: 10px;
+    border-radius: 16px;
+  }
+}

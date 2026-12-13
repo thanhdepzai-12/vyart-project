@@ -17,11 +17,9 @@ const sectionModules = {
   products: catalog,
   accessories: catalog,
   orders: operations,
-  rentals: operations,
   catalog: deferredPage(() => import('../admin/system/CatalogMetaPanel')),
   software: deferredPage(() => import('../admin/commerce/LaravelSoftwarePanel')),
   users: deferredPage(() => import('../admin/UsersPanel')),
-  staff: deferredPage(() => import('../admin/system/StaffPermissionsPanel')),
   photobooth: deferredPage(() => import('../admin/photobooth/PhotoBoothPanel')),
   reports: deferredPage(() => import('../admin/system/BackendReportsPanel')),
   audit: deferredPage(() => import('../admin/system/AuditLogsPanel')),
@@ -33,7 +31,6 @@ const LaravelOperationsPanel = operations.Page;
 const CatalogMetaPanel = sectionModules.catalog.Page;
 const LaravelSoftwarePanel = sectionModules.software.Page;
 const UsersPanel = sectionModules.users.Page;
-const StaffPermissionsPanel = sectionModules.staff.Page;
 const PhotoBoothPanel = sectionModules.photobooth.Page;
 const BackendReportsPanel = sectionModules.reports.Page;
 const AuditLogsPanel = sectionModules.audit.Page;
@@ -44,19 +41,7 @@ export function preloadAdminSection(section) {
   if (Object.hasOwn(sectionModules, section)) return sectionModules[section].load().catch(() => {});
 }
 
-const sectionAccess = {
-  overview: ['dashboard.view'],
-  products: ['catalog.manage', 'inventory.manage'],
-  accessories: ['catalog.manage', 'inventory.manage'],
-  catalog: ['catalog.manage'],
-  orders: ['sales.manage', 'payments.verify'],
-  rentals: ['rentals.manage', 'payments.verify'],
-  software: ['software.manage', 'payments.verify'],
-  users: ['customers.view'],
-  photobooth: ['photobooth.manage'],
-  reports: ['reports.view', 'reports.export'],
-  audit: ['audit_logs.view'],
-};
+const visible = Object.keys(SECTIONS);
 
 export default function Admin() {
   const [params, setParams] = useSearchParams();
@@ -64,12 +49,7 @@ export default function Admin() {
   const requested = params.get('view');
   const [menu, setMenu] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const { user, role } = useAuth();
-  const visible = Object.keys(SECTIONS).filter(
-    (key) =>
-      role === 'admin' ||
-      sectionAccess[key]?.some((permission) => user.permissions?.includes(permission)),
-  );
+  const { user } = useAuth();
   const allowed = visible.includes(requested);
   const section = allowed ? requested : visible[0] || 'overview';
   const { toast } = useShop();
@@ -78,7 +58,7 @@ export default function Admin() {
   );
   const orders = { ...apiOrders, items: apiOrders.data ?? [] };
 
-  if (requested === 'analytics' || requested === 'overview') {
+  if (requested && (!allowed || requested === 'overview')) {
     const canonicalParams = new URLSearchParams(params);
     canonicalParams.delete('view');
     return (
@@ -157,7 +137,7 @@ export default function Admin() {
     <div className="admin-dashboard">
       <aside className="dash-sidebar">
         <Link className="dash-brand" to="/">
-          <img src="/Images/optimized/logo.webp" alt="MYFCam" />
+          <img src="/Images/vyart-silver.png" alt="VYART" />
           <span>ADMIN CONSOLE</span>
         </Link>
         {nav}
@@ -180,7 +160,7 @@ export default function Admin() {
           <div className="dash-topbar-right">
             <span className="dash-admin-badge">
               <Icon name="shield-halved" />
-              {role === 'staff' ? 'Nhân viên' : 'Quản trị viên'}
+              Quản trị viên
             </span>
             <span className="dash-topbar-divider" />
             <span className="dash-avatar">{(user.email || 'A').slice(0, 1).toUpperCase()}</span>
@@ -225,7 +205,6 @@ export default function Admin() {
             )}
             {section === 'catalog' && <CatalogMetaPanel />}
             {section === 'orders' && <LaravelOperationsPanel key="sales" />}
-            {section === 'rentals' && <LaravelOperationsPanel key="rentals" rentals />}
             {section === 'software' && <LaravelSoftwarePanel />}
             {section === 'users' && (
               <UsersPanel
@@ -235,7 +214,6 @@ export default function Admin() {
                 canGrantAdmin={user.is_root_admin === true}
               />
             )}
-            {section === 'staff' && <StaffPermissionsPanel />}
             {section === 'photobooth' && <PhotoBoothPanel />}
             {section === 'reports' && <BackendReportsPanel />}
             {section === 'audit' && <AuditLogsPanel />}

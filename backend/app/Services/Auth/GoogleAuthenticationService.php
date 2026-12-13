@@ -47,24 +47,31 @@ class GoogleAuthenticationService
                 $subject = (string) $identity->getId();
                 $email = mb_strtolower($identity->getEmail());
                 $linked = $this->users->socialUser('google', $subject);
-                if ($linked || $this->users->byEmail($email)) {
+                if ($linked) {
                     return $linked;
                 }
 
-                $account = $this->users->create([
-                    'name' => Str::limit($identity->getName() ?: $email, 255, ''),
-                    'email' => $email,
-                    'password' => Str::random(64),
-                ]);
-                $this->users->update($account, ['email_verified_at' => now()]);
+                $account = $this->users->byEmail($email, lock: true);
+                if ($account) {
+                    if (! $account->canSignIn() || mb_strtolower($account->email) !== $email || ! str_ends_with($email, '@gmail.com') || ! $account->email_verified_at) {
+                        return null;
+                    }
+                } else {
+                    $account = $this->users->create([
+                        'name' => Str::limit($identity->getName() ?: $email, 255, ''),
+                        'email' => $email,
+                        'password' => Str::random(64),
+                    ]);
+                    $this->users->update($account, ['email_verified_at' => now(), 'password_configured' => false]);
+                }
                 $this->users->linkSocial($account, 'google', $subject);
 
                 return $account;
-            });
+            }, 3);
         } catch (UniqueConstraintViolationException) {
             $user = $this->users->socialUser('google', (string) $identity->getId());
         }
-        if (! $user) {
+        if (! $user?->canSignIn()) {
             return $this->finish('email_in_use');
         }
         $account = $this->authentication->signIn($user, $session);

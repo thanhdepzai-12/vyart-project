@@ -13,11 +13,11 @@ import { useShop } from '../state/ShopContext';
 
 const roleLabels = {
   admin: 'Quản trị viên',
-  staff: 'Nhân viên',
   customer: 'Khách hàng',
 };
 
 function roleLabel(user) {
+  if (user.disabled) return 'Đã vô hiệu hóa';
   return user.is_root_admin ? 'Quản trị viên gốc' : roleLabels[user.role] || user.role;
 }
 
@@ -167,7 +167,7 @@ export default function UsersPanel({ ordersResource, exportUsers, exporting, can
             <dt>Ngày tham gia</dt>
             <dd>{formatDate(selected.createdAt)}</dd>
           </dl>
-          {canGrantAdmin && selected.role !== 'admin' && (
+          {canGrantAdmin && selected.role !== 'admin' && !selected.disabled && (
             <button
               type="button"
               className="dash-button secondary"

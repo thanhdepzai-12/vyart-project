@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\GoogleAuthController;
 use App\Http\Controllers\Api\V1\Auth\ProfileController;
-use App\Http\Controllers\Api\V1\Auth\StaffController;
+use App\Http\Controllers\Api\V1\Auth\AdminUserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api/v1')->group(function (): void {
@@ -26,8 +26,8 @@ Route::prefix('api/v1')->group(function (): void {
     Route::middleware('auth:web')->group(function (): void {
         Route::get('profile', [ProfileController::class, 'show']);
         Route::patch('profile', [ProfileController::class, 'update']);
-        Route::get('admin/users', [StaffController::class, 'index'])->middleware('can:customers.view');
-        Route::put('admin/users/{userId}/admin', [StaffController::class, 'grantAdmin'])
+        Route::get('admin/users', [AdminUserController::class, 'index'])->middleware('can:customers.view');
+        Route::put('admin/users/{userId}/admin', [AdminUserController::class, 'grantAdmin'])
             ->whereNumber('userId')->middleware('can:admin.grant');
     });
 });

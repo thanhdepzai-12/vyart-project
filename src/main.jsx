@@ -24,8 +24,8 @@ class ErrorBoundary extends Component {
   render() {
     return this.state.failed ? (
       <div className="empty-state">
-        <h1>Không thể mở MYFCam</h1>
-        <p>Vui lòng kiểm tra cấu hình và tải lại trang.</p>
+        <h1>Không thể mở VYART</h1>
+        <p>Hãy kiểm tra kết nối rồi tải lại trang.</p>
         <button className="btn btn-gold" onClick={() => window.location.reload()}>
           Tải lại
         </button>
