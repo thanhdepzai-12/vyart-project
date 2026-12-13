@@ -1,18 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SvgIcon from '../components/SvgIcon';
-import PinCodeInput from '../components/PinCodeInput';
 import { call, money, statusLabels } from './client';
 
 export const operationTabs = [
   { id: 'sessions', icon: 'camera', label: 'Phiên chụp', description: 'Nhận tiền, mở buồng và theo dõi từng phiên.' },
   { id: 'packages', icon: 'image', label: 'Gói chụp', description: 'Đặt giá, số ảnh, bản in và khung cho từng gói.' },
   { id: 'payments', icon: 'qr', label: 'QR thanh toán', description: 'Quản lý tài khoản nhận tiền của cửa hàng.' },
-  { id: 'employees', icon: 'user', label: 'Nhân viên', description: 'Cấp PIN và quản lý quyền mở ca làm việc.' },
   { id: 'machines', icon: 'sliders', label: 'Máy chụp', description: 'Đăng ký buồng mới và theo dõi buồng đang hoạt động.' },
 ];
 
 const emptyPack = { name: '', price: '', prints: 1, captureCount: 4, extraPrice: 10000, tags: [], frames: [], active: true };
-const emptyWorker = { name: '', phone: '', pin: '', active: true };
 
 function Field({ label, ...props }) {
   return <label className="dash-field"><span>{label}</span><input {...props} /></label>;
@@ -68,42 +65,132 @@ function ShareDialog({ share, onClose }) {
   );
 }
 
-export default function Operations({ tab, role, onExpired }) {
+function ConfirmDialog({
+  title,
+  question,
+  note,
+  icon = 'alert',
+  confirmLabel = 'Xác nhận',
+  pendingLabel = 'Đang xử lý…',
+  danger = false,
+  action,
+  onClose,
+}) {
+  const dialog = useRef(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => {
+      if (element.open) element.close();
+    };
+  }, []);
+
+  async function confirm() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if ((await action()) !== false) onClose();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className="dash-dialog ops-share-dialog ops-confirm-dialog"
+      aria-labelledby="ops-confirm-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === dialog.current && !busy) onClose();
+      }}
+    >
+      <div className={`ops-confirm-symbol${danger ? ' is-danger' : ''}`}>
+        <SvgIcon name={icon} size={22} />
+      </div>
+      <h2 id="ops-confirm-title">{title}</h2>
+      <p className="ops-confirm-question">{question}</p>
+      {note && <p className="dash-muted ops-confirm-note">{note}</p>}
+      <div className="ops-confirm-actions">
+        <button type="button" className="dash-button secondary" disabled={busy} onClick={onClose}>
+          Hủy
+        </button>
+        <button
+          type="button"
+          className={`dash-button ${danger ? 'danger' : 'primary'}`}
+          disabled={busy}
+          onClick={() => void confirm()}
+        >
+          {busy ? pendingLabel : confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+export default function Operations({ tab, onExpired }) {
   const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const activeLoad = useRef(null);
+  const activeAction = useRef(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (replace = false) => {
+    if (activeLoad.current && !replace) return;
+    const request = Symbol();
+    activeLoad.current = request;
+    setLoading(true);
     try {
-      setData(await call('operations', {}, role));
+      const result = await call('operations', {}, 'admin');
+      if (activeLoad.current !== request) return;
+      setData(result);
+      setLoadError('');
     } catch (err) {
+      if (activeLoad.current !== request) return;
       if (err.status === 401) onExpired();
-      else setError(err.message);
+      else setLoadError(err.status ? err.message : 'Không tải được dữ liệu Photo Booth. Hãy kiểm tra mạng và thử lại.');
+    } finally {
+      if (activeLoad.current === request) {
+        activeLoad.current = null;
+        setLoading(false);
+      }
     }
-  }, [role, onExpired]);
+  }, [onExpired]);
 
   useEffect(() => {
     void load();
     const interval = setInterval(load, 2500);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      activeLoad.current = null;
+    };
   }, [load]);
 
   async function run(action, payload, success = 'Đã lưu thay đổi.') {
-    if (busy) return null;
+    if (activeAction.current) return null;
+    activeAction.current = true;
     setBusy(true);
     setError('');
     setMessage('');
     try {
-      const result = await call(action, payload, role);
+      const result = await call(action, payload, 'admin');
       if (success) setMessage(success);
-      await load();
+      await load(true);
       return result;
     } catch (err) {
       setError(err.message);
       if (err.status === 401) onExpired();
       return null;
     } finally {
+      activeAction.current = false;
       setBusy(false);
     }
   }
@@ -115,11 +202,20 @@ export default function Operations({ tab, role, onExpired }) {
         <h1>{title?.label || 'Phiên chụp'}</h1>
         <p className="dash-muted">{title?.description}</p>
       </div></header>
+      {loadError && (
+        <div className="ops-feedback">
+          <p className="dash-text-red" role="alert">{loadError}</p>
+          <button type="button" className="dash-button secondary" disabled={loading} onClick={() => void load()}>
+            {loading ? 'Đang thử lại…' : 'Thử lại'}
+          </button>
+        </div>
+      )}
       {error && <p className="dash-text-red ops-feedback" role="alert">{error}</p>}
       {message && <p className="dash-text-green ops-feedback" role="status">{message}</p>}
-      {!data ? <p role="status">Đang tải dữ liệu...</p> : (
+      {!data && !loadError && <p role="status">Đang tải dữ liệu...</p>}
+      {data && (
         <>
-          {tab === 'sessions' && <Sessions data={data} run={run} busy={busy} role={role} />}
+          {tab === 'sessions' && <Sessions data={data} run={run} busy={busy} />}
           {tab === 'packages' && <Packages data={data} run={run} busy={busy} />}
           {tab === 'payments' && (data.sepaySettingsUrl ? (
             <div className="ops-form">
@@ -127,7 +223,6 @@ export default function Operations({ tab, role, onExpired }) {
               <a className="btn btn-gold" href={data.sepaySettingsUrl} target="_blank" rel="noreferrer">Cài đặt thanh toán SePay</a>
             </div>
           ) : <BankSettings bank={data.bank} run={run} busy={busy} />)}
-          {tab === 'employees' && <Employees employees={data.employees} run={run} busy={busy} />}
           {tab === 'machines' && <Machines machines={data.machines} run={run} busy={busy} />}
         </>
       )}
@@ -135,7 +230,7 @@ export default function Operations({ tab, role, onExpired }) {
   );
 }
 
-function Sessions({ data, run, busy, role }) {
+function Sessions({ data, run, busy }) {
   const [machineId, setMachineId] = useState('');
   const [packageId, setPackageId] = useState('');
   const [extraPrints, setExtraPrints] = useState(0);
@@ -146,7 +241,6 @@ function Sessions({ data, run, busy, role }) {
   const packages = data.packages.filter((pack) => pack.active);
   const selected = packages.find((pack) => pack.id === packageId);
   const total = selected ? selected.price + extraPrints * selected.extraPrice : 0;
-  const canTransfer = role === 'admin';
   const pending = data.orders.filter((order) => order.status === 'short');
   const shownOrders = filter === 'all' ? data.orders : pending;
 
@@ -205,7 +299,7 @@ function Sessions({ data, run, busy, role }) {
                   onClick={() => run('cash-remainder', { id: order.id }, 'Đã nhận tiền còn thiếu và mở buồng.')}>
                   Đã nhận thêm {money(order.amount - order.received)}
                 </button>}
-                {canTransfer && ['short', 'authorized'].includes(order.status) && idle.length > 0 && (
+                {['short', 'authorized'].includes(order.status) && idle.length > 0 && (
                   move?.id === order.id
                     ? <form className="ops-form" onSubmit={async (event) => {
                         event.preventDefault();
@@ -220,7 +314,7 @@ function Sessions({ data, run, busy, role }) {
                     : <button className="dash-button secondary" onClick={() => setMove({ id: order.id, machineId: '' })}>Đổi buồng</button>
                 )}
                 {order.canShare && <button className="dash-button secondary" disabled={busy}
-                  onClick={async () => { setShare(await run('staff-share', { id: order.id }, '')); }}>
+                  onClick={async () => { setShare(await run('share-order', { id: order.id }, '')); }}>
                   <SvgIcon name="qr" /> QR tải ảnh
                 </button>}
               </div>
@@ -236,6 +330,7 @@ function Sessions({ data, run, busy, role }) {
 
 function Packages({ data, run, busy }) {
   const [draft, setDraft] = useState(emptyPack);
+  const [confirmDialog, setConfirmDialog] = useState(null);
   const update = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
   const toggle = (key, id) => update(key, draft[key].includes(id) ? draft[key].filter((item) => item !== id) : [...draft[key], id]);
   const selected = data.frames.filter((frame) => draft.frames.includes(frame.frameKey) || draft.tags.includes(frame.categoryKey));
@@ -276,11 +371,29 @@ function Packages({ data, run, busy }) {
           {(pack) => <>
             <div><strong>{pack.name}</strong><small>{money(pack.price)} · {pack.captureCount} ảnh · {pack.prints} bản in</small></div>
             <button className="dash-button secondary" onClick={() => setDraft(pack)}>Sửa</button>
-            <button className="dash-button danger" disabled={busy}
-              onClick={() => window.confirm('Gỡ gói ' + pack.name + ' khỏi danh sách?') && run('delete-package', { id: pack.id })}>Gỡ</button>
+            <button
+              type="button"
+              className="dash-button danger"
+              disabled={busy}
+              onClick={() =>
+                setConfirmDialog({
+                  title: 'Gỡ gói chụp',
+                  question: `Gỡ gói "${pack.name}" khỏi danh sách?`,
+                  note: 'Gói chụp này sẽ không còn hiển thị tại buồng chụp.',
+                  icon: 'trash',
+                  confirmLabel: 'Xác nhận gỡ',
+                  pendingLabel: 'Đang gỡ…',
+                  danger: true,
+                  action: async () => Boolean(await run('delete-package', { id: pack.id })),
+                })
+              }
+            >
+              Gỡ
+            </button>
           </>}
         </List>
       </Panel>
+      {confirmDialog && <ConfirmDialog {...confirmDialog} onClose={() => setConfirmDialog(null)} />}
     </div>
   );
 }
@@ -295,83 +408,38 @@ function BankSettings({ bank, run, busy }) {
       <FormActions busy={busy} label="Lưu cấu hình QR" />
     </form>
     <p className="dash-muted ops-cash-note">{import.meta.env.VITE_BOOTH_STOREFRONT_URL
-      ? 'Nhân viên xác nhận tiền đã nhận trong mục Phiên chụp.' : 'QR bản thử mở trang mô phỏng và hết hạn sau 5 phút.'}</p>
+      ? 'Chủ cửa hàng xác nhận tiền đã nhận trong mục Phiên chụp.' : 'QR bản thử mở trang mô phỏng và hết hạn sau 5 phút.'}</p>
   </Panel>;
-}
-
-function Employees({ employees, run, busy }) {
-  const [draft, setDraft] = useState(emptyWorker);
-  const [visiblePin, setVisiblePin] = useState(null);
-
-  async function togglePin(id) {
-    const wasVisible = visiblePin?.id === id;
-    setVisiblePin(null);
-    if (wasVisible) return;
-    const result = await run('employee-pin', { id }, '');
-    if (result) setVisiblePin({ id, pin: result.pin });
-  }
-
-  return <div className="ops-split">
-    <Panel title={draft.id ? 'Sửa thông tin nhân viên' : 'Cấp mã cho nhân viên'}>
-      <form className="ops-form" onSubmit={async (event) => {
-        event.preventDefault();
-        if (await run('employee', draft)) {
-          setVisiblePin(null);
-          setDraft(emptyWorker);
-        }
-      }}>
-        <Field label="Họ và tên" required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-        <Field label="Số điện thoại" type="tel" required value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} />
-        <PinCodeInput className="ops-pin-field" label={draft.id ? 'PIN mới (để trống để giữ mã hiện tại)' : 'PIN nhân viên · 4 số'}
-          required={!draft.id} value={draft.pin} onChange={(pin) => setDraft({ ...draft, pin })} />
-        <label className="ops-check"><input type="checkbox" checked={draft.active}
-          onChange={(event) => setDraft({ ...draft, active: event.target.checked })} />Cho phép đăng nhập</label>
-        <FormActions busy={busy} editing={draft.id} reset={() => setDraft(emptyWorker)} label="Lưu nhân viên" />
-      </form>
-    </Panel>
-    <Panel title="Danh sách nhân viên">
-      <List items={employees} empty="Chưa cấp mã nhân viên.">
-        {(employee) => {
-          const expanded = visiblePin?.id === employee.id;
-          return <>
-            <div><strong>{employee.name}</strong><small>{employee.phone} · {employee.active ? 'Đang hoạt động' : 'Đã khóa'}</small>
-              <div id={`employee-pin-${employee.id}`} aria-live="polite">
-                {expanded && (visiblePin.pin
-                  ? <small>PIN <code className="ops-visible-code">{visiblePin.pin}</code></small>
-                  : <small>Chọn Sửa để đặt PIN mới rồi xem lại.</small>)}
-              </div>
-            </div>
-            <div className="ops-list-actions">
-              <CodeVisibilityButton expanded={expanded} controls={`employee-pin-${employee.id}`}
-                label="PIN" name={employee.name} disabled={busy} onClick={() => void togglePin(employee.id)} />
-              <button type="button" className="dash-button secondary" disabled={busy} onClick={() => {
-                setVisiblePin(null);
-                setDraft({ ...employee, pin: '' });
-              }}>Sửa</button>
-              <button type="button" className="dash-button danger" disabled={busy}
-                onClick={() => {
-                  if (!window.confirm('Gỡ quyền của ' + employee.name + '?')) return;
-                  setVisiblePin(null);
-                  void run('delete-employee', { id: employee.id });
-                }}>Gỡ</button>
-            </div>
-          </>;
-        }}
-      </List>
-    </Panel>
-  </div>;
 }
 
 function Machines({ machines, run, busy }) {
   const [draft, setDraft] = useState({ name: '' });
   const [visibleCode, setVisibleCode] = useState(null);
   const [issuedAccess, setIssuedAccess] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState(null);
 
-  async function issueAccess(machine) {
-    if (machine.accessIssued && !window.confirm('Cấp access token mới sẽ làm token trước mất hiệu lực. Tiếp tục?')) return;
+  async function performIssueAccess(machine) {
     setIssuedAccess(null);
     const result = await run('issue-machine-access', { id: machine.id }, '');
     if (result) setIssuedAccess({ name: machine.name, token: result.accessToken });
+    return Boolean(result);
+  }
+
+  function issueAccess(machine) {
+    if (machine.accessIssued) {
+      setConfirmDialog({
+        title: 'Cấp lại access token',
+        question: `Cấp access token mới cho ${machine.name}?`,
+        note: 'Access token cũ sẽ mất hiệu lực ngay lập tức sau khi cấp token mới.',
+        icon: 'key',
+        confirmLabel: 'Cấp lại token',
+        pendingLabel: 'Đang cấp…',
+        danger: true,
+        action: () => performIssueAccess(machine),
+      });
+      return;
+    }
+    void performIssueAccess(machine);
   }
 
   return <div className="ops-split">
@@ -408,16 +476,54 @@ function Machines({ machines, run, busy }) {
               </button>}
               <button className="dash-button secondary" onClick={() => setDraft({ id: machine.id, name: machine.name })}>Đổi tên</button>
               {!machine.order && <>
-                {machine.paired && <button className="dash-button secondary" disabled={busy}
-                  onClick={() => window.confirm('Hủy ghép nối máy hiện tại để cấp mã mới?') && run('machine', { ...machine, reset: true })}>Ghép máy mới</button>}
-                <button className="dash-button danger" disabled={busy}
-                  onClick={() => window.confirm('Gỡ ' + machine.name + ' khỏi danh sách?') && run('delete-machine', { id: machine.id })}>Gỡ</button>
+                {machine.paired && (
+                  <button
+                    type="button"
+                    className="dash-button secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      setConfirmDialog({
+                        title: 'Ghép máy mới',
+                        question: `Hủy ghép nối máy hiện tại của ${machine.name}?`,
+                        note: 'Buồng sẽ ngắt kết nối máy hiện tại và tạo mã ghép nối 6 số mới.',
+                        icon: 'refresh',
+                        confirmLabel: 'Hủy ghép & tạo mã mới',
+                        pendingLabel: 'Đang đặt lại…',
+                        danger: true,
+                        action: async () =>
+                          Boolean(await run('machine', { ...machine, reset: true })),
+                      })
+                    }
+                  >
+                    Ghép máy mới
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="dash-button danger"
+                  disabled={busy}
+                  onClick={() =>
+                    setConfirmDialog({
+                      title: 'Gỡ buồng chụp',
+                      question: `Gỡ "${machine.name}" khỏi danh sách?`,
+                      note: 'Buồng chụp sẽ bị xóa khỏi danh sách quản lý và không thể hoàn tác.',
+                      icon: 'trash',
+                      confirmLabel: 'Xác nhận gỡ',
+                      pendingLabel: 'Đang gỡ…',
+                      danger: true,
+                      action: async () => Boolean(await run('delete-machine', { id: machine.id })),
+                    })
+                  }
+                >
+                  Gỡ
+                </button>
               </>}
             </div>
           </>;
         }}
       </List>
     </Panel>
+    {confirmDialog && <ConfirmDialog {...confirmDialog} onClose={() => setConfirmDialog(null)} />}
     {issuedAccess && <MachineAccessDialog access={issuedAccess} onClose={() => setIssuedAccess(null)} />}
   </div>;
 }

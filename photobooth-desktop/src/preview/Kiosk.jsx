@@ -6,6 +6,7 @@ import BoothStudio from '../pages/BoothStudio';
 import BoothResult from '../pages/BoothResult';
 import { authorizeMachine, call, hasMachine, mediaBlob, money, saveMachine, boothAssetUrl, boothPage, isDesktopKiosk } from './client';
 import './preview.css';
+import { version as boothVersion } from '../../package.json';
 
 const activeShots = ['authorized', 'review'];
 const sampleColors = ['#0e1c15', '#13251b', '#243a2c', '#32483d', '#40382a', '#2e433e'];
@@ -39,6 +40,7 @@ export function KioskPage({ title, label, step, description, variant = 'default'
               {description && <p>{description}</p>}
             </header>
             {children}
+            {isDesktopKiosk && <small className="booth-app-version">v{boothVersion}</small>}
           </div>
         </section>
       </main>
@@ -62,7 +64,10 @@ export function FrameProofs({ frames }) {
 export function useTask() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   async function run(execute) {
+    if (running.current) return null;
+    running.current = true;
     setError('');
     setBusy(true);
     try {
@@ -71,6 +76,7 @@ export function useTask() {
       setError(err.message);
       return null;
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
@@ -81,8 +87,7 @@ export function Message({ error, id }) {
   return error ? <p id={id} className="booth-preview-error" role="alert">{error}</p> : null;
 }
 
-export function DeviceAccess({ onAuthorized, frames, initialOrigin = '' }) {
-  const [origin, setOrigin] = useState(initialOrigin);
+function DeviceAccess({ onAuthorized, frames }) {
   const [token, setToken] = useState('');
   const { busy, error, run } = useTask();
   return <KioskPage customer title="Xác minh access token" variant="setup"
@@ -92,15 +97,11 @@ export function DeviceAccess({ onAuthorized, frames, initialOrigin = '' }) {
         event.preventDefault();
         void run(async () => {
           const accessToken = token.trim();
-          const result = await authorizeMachine(accessToken, origin.trim());
+          const result = await authorizeMachine(accessToken);
           onAuthorized({ ...result, accessToken: isDesktopKiosk ? undefined : accessToken });
         });
       }}>
         <h2>Kết nối máy chụp</h2>
-        {isDesktopKiosk && <label>Địa chỉ máy chủ
-          <input type="url" placeholder="http://localhost:5180" value={origin}
-            onChange={(event) => setOrigin(event.target.value)} autoComplete="url" spellCheck={false} required />
-        </label>}
         <label>Access token của máy
           <input type="password" value={token} onChange={(event) => setToken(event.target.value)}
             autoComplete="off" spellCheck={false} required />
@@ -141,17 +142,17 @@ function Pairing({ access, onPair, onBack, frames }) {
 }
 
 function PackagePicker({ machine, packages, draft, onDraft, onCheckout, notice }) {
-  const { selected, extra } = draft;
+  const { selected } = draft;
   const { busy, error, run } = useTask();
   const pack = packages.find((item) => item.id === selected);
   return <KioskPage customer title="Chọn gói chụp" label={machine.name} step={0} variant="offers"
-    description="So sánh số lượt chụp, bản in và khung ảnh trong từng gói.">
+    description="So sánh số lượt chụp và khung ảnh trong từng gói.">
     {notice && <p className="booth-notice" role="status">{notice}</p>}
     {packages.length ? <div className="booth-checkout-layout">
       <div className="booth-packages" role="group" aria-label="Gói chụp">
         {packages.map((item) => (
           <button type="button" className="booth-package" key={item.id} aria-pressed={item.id === selected}
-            onClick={() => onDraft({ selected: item.id, extra: selected === item.id ? extra : 0 })}>
+            onClick={() => onDraft({ selected: item.id, extra: 0 })}>
             <span className="booth-package-frames" aria-hidden="true">
               {item.allowedFrames.slice(0, 3).map((frame) => (
                 <img key={frame.frameKey} src={boothAssetUrl(frame.thumbnail_url || frame.frame_url)} alt="" />
@@ -160,40 +161,29 @@ function PackagePicker({ machine, packages, draft, onDraft, onCheckout, notice }
             <span className="booth-package-copy">
               <span className="booth-package-title"><strong>{item.name}</strong><span className="booth-radio" aria-hidden="true" /></span>
               <strong className="booth-package-price">{money(item.price)}</strong>
-              <span className="booth-package-facts">{item.captureCount} ảnh chụp <span aria-hidden="true">·</span> {item.prints} bản in</span>
+              <span className="booth-package-facts">{item.captureCount} ảnh chụp <span aria-hidden="true">·</span> {item.allowedFrames.length} khung ảnh</span>
             </span>
           </button>
         ))}
       </div>
       <form className="booth-preview-panel booth-package-summary" onSubmit={(event) => {
         event.preventDefault();
-        if (pack) void run(async () => onCheckout(await call('checkout', { packageId: pack.id, extraPrints: extra })));
+        if (pack) void run(async () => onCheckout(await call('checkout', { packageId: pack.id, extraPrints: 0 })));
       }}>
         <h2>Đơn chụp của bạn</h2>
         {pack ? <>
           <div className="booth-summary-line"><span>{pack.name}</span><strong>{money(pack.price)}</strong></div>
-          <div className="booth-quantity">
-            <div><span id="booth-print-label">Số bản in</span>
-              {pack.extraPrice > 0 && <small>{money(pack.extraPrice)} mỗi bản thêm</small>}
-            </div>
-            <div className="booth-quantity-control" role="group" aria-labelledby="booth-print-label">
-              <button type="button" disabled={busy || extra === 0} aria-label="Giảm một bản in"
-                onClick={() => onDraft({ selected, extra: extra - 1 })}>−</button>
-              <output aria-live="polite">{pack.prints + extra}</output>
-              <button type="button" disabled={busy || !pack.extraPrice || extra >= 9} aria-label="Thêm một bản in"
-                onClick={() => onDraft({ selected, extra: extra + 1 })}>+</button>
-            </div>
-          </div>
+          <div className="booth-summary-line"><span>Số ảnh chụp</span><strong>{pack.captureCount} ảnh</strong></div>
         </> : <p>Chọn một gói để tính tổng và tạo mã thanh toán.</p>}
         <div className="booth-summary-line booth-summary-total">
-          <span>Tổng thanh toán</span><strong aria-live="polite">{pack ? money(pack.price + extra * pack.extraPrice) : '—'}</strong>
+          <span>Tổng thanh toán</span><strong aria-live="polite">{pack ? money(pack.price) : '—'}</strong>
         </div>
         <Message error={error} />
         <button className="btn btn-gold" disabled={busy || !pack}>
           <SvgIcon name="qr" />{busy ? 'Đang tạo mã…' : 'Tạo QR thanh toán'}
         </button>
       </form>
-    </div> : <p className="booth-notice">Chưa có gói chụp đang mở. Vui lòng báo nhân viên.</p>}
+    </div> : <p className="booth-notice">Chưa có gói chụp đang mở. Vui lòng liên hệ cửa hàng.</p>}
   </KioskPage>;
 }
 
@@ -215,15 +205,15 @@ function WaitingPayment({ order, machine, onCancel }) {
   const clock = Math.floor(ends / 60) + ':' + String(ends % 60).padStart(2, '0');
   const short = order.status === 'short';
   if (order.status === 'payment_review') return <KioskPage customer title="Thanh toán cần đối soát" label={machine.name}>
-    <p>Hãy báo nhân viên mã phiên {order.id}. Nếu đã chuyển khoản, vui lòng chờ nhân viên kiểm tra.</p>
+    <p>Hãy gửi mã phiên {order.id} cho cửa hàng. Nếu đã chuyển khoản, vui lòng chờ cửa hàng kiểm tra.</p>
     <button className="btn btn-outline" type="button" onClick={onCancel}>Quay lại chọn gói</button>
   </KioskPage>;
   return <KioskPage customer title={short ? 'Thanh toán còn thiếu' : 'Quét QR thanh toán'} label={machine.name} step={1} variant="payment"
-    description={short ? 'Đưa mã phiên cho nhân viên để thanh toán phần còn lại.' : 'Buồng chụp sẽ tự mở sau khi xác nhận đủ tiền.'}>
+    description={short ? 'Gửi mã phiên cho cửa hàng để thanh toán phần còn lại.' : 'Buồng chụp sẽ tự mở sau khi xác nhận đủ tiền.'}>
     <div className="booth-payment-layout">
       <section className="booth-preview-panel booth-receipt" aria-labelledby="booth-receipt-title">
         <h2 id="booth-receipt-title">{order.pack.name}</h2>
-        <div className="booth-summary-line"><span>Bản in</span><strong>{order.printCount}</strong></div>
+        <div className="booth-summary-line"><span>Số ảnh chụp</span><strong>{order.pack.captureCount} ảnh</strong></div>
         <div className="booth-summary-line"><span>Mã phiên</span><code>{order.id}</code></div>
         {short && <div className="booth-summary-line"><span>Đã nhận</span><strong>{money(order.received)}</strong></div>}
         <div className={`booth-summary-line booth-summary-total${short ? '' : ' booth-receipt-desktop-total'}`}>
@@ -234,7 +224,7 @@ function WaitingPayment({ order, machine, onCancel }) {
         {info?.payment && <p>Nội dung chuyển khoản <code>{info.payment.description || info.payment.reference}</code></p>}
         {!short && <button className="btn btn-outline" disabled={busy}
           onClick={() => void run(async () => { await call('cancel', { id: order.id }); onCancel(); })}>
-          <SvgIcon name="arrow-left" size={16} /> Đổi gói hoặc bản in
+          <SvgIcon name="arrow-left" size={16} /> Đổi gói chụp
         </button>}
         <Message error={error} />
       </section>
@@ -262,7 +252,7 @@ function WaitingPayment({ order, machine, onCancel }) {
 function FramePicker({ order, machine, onSelect }) {
   const { busy, error, run } = useTask();
   return <KioskPage customer title="Chọn khung ảnh" label={machine.name} step={2} variant="frames"
-    description={`${order.pack.name} · ${order.pack.captureCount} ảnh chụp · ${order.printCount} bản in`}>
+    description={`${order.pack.name} · ${order.pack.captureCount} ảnh chụp`}>
     <Message error={error} />
     <div className="booth-frame-choices" role="group" aria-label="Khung trong gói">
       {order.pack.allowedFrames.map((frame) => <button type="button" className="booth-package booth-frame-option" key={frame.frameKey}
@@ -310,13 +300,12 @@ function PaidCapture({ order, config, categories, machine, onUpdate }) {
   }
 
   const paidSession = useMemo(() => ({
-    printCount: order.printCount,
     share: (dataUrl) => call('share', { id: orderId, dataUrl }),
     async finish(dataUrl) {
       await call('finish', { id: orderId, dataUrl });
-      onUpdate(null);
+      onUpdate(null, 'Phiên chụp đã hoàn tất. Ảnh của bạn đã được lưu vào kho.');
     },
-  }), [orderId, order.printCount, onUpdate]);
+  }), [orderId, onUpdate]);
   if (error || !photos || (isReview && photos.length !== order.pack.captureCount)) {
     return <KioskPage customer title={error ? 'Không tải được ảnh' : 'Đang chuẩn bị phiên'}>
       <Message error={error} />
@@ -328,19 +317,19 @@ function PaidCapture({ order, config, categories, machine, onUpdate }) {
     paidSession={paidSession} station={machine.name} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} />;
   return <BoothStudio key={orderId} selectedFrame={order.selectedFrame} config={config} initialPhotos={photos}
     captureCount={order.pack.captureCount} sampleCapture={isDesktopKiosk ? undefined : sampleCapture} station={machine.name}
+    allowRetake={order.canRetake === true}
     isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen}
-    onCapturePhoto={async (index, dataUrl) => {
-      savedShot.current = await call('record-shot', { id: orderId, index, dataUrl });
+    onCapturePhoto={async (index, dataUrl, retake) => {
+      savedShot.current = await call('record-shot', { id: orderId, index, dataUrl, ...(retake ? { retake: true } : {}) });
     }}
     onProceedToResult={({ filterId }) => {
       if (savedShot.current?.status === 'review') onUpdate({ ...savedShot.current, filterId });
     }} />;
 }
 
-export function Booth({ setup = {}, initialOrigin = '' }) {
+export function Booth({ setup = {} }) {
   const [paired, setPaired] = useState(hasMachine);
   const [access, setAccess] = useState(null);
-  const [origin, setOrigin] = useState(initialOrigin);
   const [machine, setMachine] = useState(null);
   const [settings, setSettings] = useState(setup);
   const [packages, setPackages] = useState([]);
@@ -349,9 +338,12 @@ export function Booth({ setup = {}, initialOrigin = '' }) {
   const [notice, setNotice] = useState('');
   const [draft, setDraft] = useState({ selected: '', extra: 0 });
 
-  const onUpdate = useCallback((next) => {
+  const onUpdate = useCallback((next, completionNotice = '') => {
     setOrder(next);
-    if (!next) setDraft({ selected: '', extra: 0 });
+    if (!next) {
+      setDraft({ selected: '', extra: 0 });
+      setNotice(completionNotice);
+    }
   }, []);
   const unpair = useCallback(() => {
     saveMachine(null);
@@ -400,8 +392,7 @@ export function Booth({ setup = {}, initialOrigin = '' }) {
     const frames = setup.frames || [];
     return access ? <Pairing access={access} frames={frames} onBack={() => setAccess(null)}
       onPair={() => { setAccess(null); setPaired(true); }} />
-      : <DeviceAccess frames={frames} initialOrigin={origin}
-        onAuthorized={(next) => { setAccess(next); if (next.origin) setOrigin(next.origin); }} />;
+      : <DeviceAccess frames={frames} onAuthorized={setAccess} />;
   }
   if (!machine) return <KioskPage customer title="Đang kết nối buồng"><Message error={error} /></KioskPage>;
   if (!order) return <PackagePicker machine={machine} packages={packages} draft={draft} onDraft={setDraft}

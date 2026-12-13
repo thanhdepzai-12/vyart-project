@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, Menu, safeStorage, session, shell } = require('electron');
+const { randomUUID } = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -6,9 +7,14 @@ const { pathToFileURL } = require('node:url');
 const deviceActions = new Set([
   'machine-state', 'checkout', 'order-status', 'cancel', 'choose-frame', 'record-shot', 'share', 'finish',
 ]);
+const photoFormats = {
+  png: { extension: 'png', signature: Buffer.from('89504e470d0a1a0a', 'hex') },
+  jpeg: { extension: 'jpg', signature: Buffer.from('ffd8ff', 'hex') },
+};
 const localPage = path.join(__dirname, '..', 'dist', 'index.html');
 const entry = !app.isPackaged && process.env.VITE_DEV_SERVER_URL
   ? new URL(process.env.VITE_DEV_SERVER_URL).href : pathToFileURL(localPage).href;
+const serverAddress = process.env.PHOTOBOOTH_SERVER_URL || (app.isPackaged ? 'https://vyart.site' : 'http://localhost:5180');
 let mainWindow;
 let savedConnection = null;
 let pendingConnection = null;
@@ -21,7 +27,7 @@ function fail(message, status = 400) {
 function serverOrigin(value) {
   let url;
   try { url = new URL(value); }
-  catch { fail('Nhập địa chỉ máy chủ, ví dụ http://localhost:5180.'); }
+  catch { fail('Địa chỉ máy chủ Photo Booth không hợp lệ.'); }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
     || url.pathname !== '/' || url.search || url.hash) fail('Địa chỉ máy chủ chỉ gồm giao thức, tên máy và cổng.');
   return url.origin;
@@ -43,7 +49,7 @@ async function request(origin, route, options = {}) {
   try {
     response = await fetch(origin + route, { ...options, redirect: 'error', signal: AbortSignal.timeout(20000) });
   } catch {
-    fail('Không kết nối được máy chủ Photo Booth. Hãy kiểm tra địa chỉ và mạng.', 503);
+    fail('Không kết nối được máy chủ Photo Booth. Hãy kiểm tra kết nối mạng và thử lại.', 503);
   }
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
@@ -88,6 +94,29 @@ async function deviceAction(action, body = {}) {
   }
 }
 
+async function savePhoto(format, bytes) {
+  const photo = bytes instanceof ArrayBuffer
+    ? Buffer.from(bytes)
+    : ArrayBuffer.isView(bytes)
+      ? Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      : null;
+  if (!Object.hasOwn(photoFormats, format) || !photo || photo.byteLength === 0
+    || photo.byteLength > 100 * 1024 * 1024) fail('Dữ liệu ảnh không hợp lệ.');
+  const { extension, signature } = photoFormats[format];
+  if (!photo.subarray(0, signature.length).equals(signature)) fail('Dữ liệu ảnh sai định dạng.');
+
+  const downloads = app.getPath('downloads');
+  const filename = `MYFCam-PhotoBooth-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
+  const destination = path.join(downloads, filename);
+  try {
+    await fs.mkdir(downloads, { recursive: true });
+    await fs.writeFile(destination, photo, { flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') await fs.rm(destination, { force: true }).catch(() => {});
+    fail('Không lưu được ảnh vào thư mục Tải xuống. Vui lòng thử lại.', 500);
+  }
+}
+
 function register(channel, handle) {
   ipcMain.handle('kiosk:' + channel, async (event, ...args) => {
     if (event.sender !== mainWindow?.webContents || event.senderFrame?.url !== entry
@@ -101,9 +130,10 @@ function register(channel, handle) {
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1380, height: 860, minWidth: 700, minHeight: 560,
-    title: 'MYFCam Photo Booth v4', backgroundColor: '#08130e',
+    title: `MYFCam Photo Booth v${app.getVersion()}`, backgroundColor: '#08130e',
     webPreferences: { preload: path.join(__dirname, 'kiosk-preload.cjs'), sandbox: true, contextIsolation: true },
   });
+  mainWindow.on('page-title-updated', (event) => event.preventDefault());
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     const target = new URL(url);
@@ -128,15 +158,16 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((contents, permission, reply) => reply(kioskPermission(contents, permission)));
 
   register('status', () => ({ origin: savedConnection?.origin || '', paired: Boolean(savedConnection) }));
-  register('authorize', async ({ origin, accessToken }) => {
+  register('authorize', async (accessToken) => {
     if (savedConnection) fail('Máy đã ghép nối.', 409);
-    const target = serverOrigin(origin);
+    const target = serverOrigin(serverAddress);
     if (!safeStorage.isEncryptionAvailable()) fail('Windows chưa sẵn sàng lưu khóa ghép nối.', 503);
     const result = await actionRequest(target, 'authorize-machine', { accessToken });
     pendingConnection = { origin: target, accessToken };
     return { ...result, origin: target };
   });
   register('action', deviceAction);
+  register('save-photo', savePhoto);
   register('image', async (route) => {
     if (!savedConnection) fail('Máy cần ghép nối trước.', 401);
     if (typeof route !== 'string' || !/^\/(?:__booth\/(?:media\/PB[A-F0-9]{12}\/\d+|frame\/(?:frame|logo)-[a-f0-9]+\.(?:png|jpeg|webp))|api\/v1\/photobooth\/assets\/[\w/.-]+)(?:\?[^#]*)?$/.test(route)
@@ -148,13 +179,6 @@ app.whenReady().then(async () => {
     if (!type.startsWith('image/')) fail('Máy chủ không trả về hình ảnh.', 502);
     return { bytes: await response.arrayBuffer(), type };
   });
-  register('print', () => new Promise((resolve, reject) => {
-    mainWindow.webContents.print({ printBackground: true, usePrinterDefaultPageSize: false,
-      pageSize: { width: 100000, height: 150000 } }, (success, reason) => {
-      if (success) resolve(true);
-      else reject(Object.assign(new Error(reason || 'Không thể in ảnh.'), { status: 422 }));
-    });
-  }));
   createWindow();
 });
 

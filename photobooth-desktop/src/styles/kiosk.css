@@ -85,6 +85,20 @@
 .pb-desktop-kiosk .pb-kiosk-pill-btn.pb-desktop-tray-toggle { display: none; }
 .pb-desktop-kiosk .pb-desktop-empty { color: var(--text-muted); }
 .pb-desktop-kiosk .pb-result-error { color: #a53228; }
+.pb-desktop-kiosk .pb-result-hint {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--kiosk-border);
+  background: var(--kiosk-soft);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pb-desktop-kiosk .pb-result-hint .pb-kiosk-pill-btn {
+  justify-self: start;
+}
 
 .pb-desktop-qr {
   display: grid;

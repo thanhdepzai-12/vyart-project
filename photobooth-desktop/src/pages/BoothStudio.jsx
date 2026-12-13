@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import SvgIcon from '../components/SvgIcon';
 import BoothHeader from '../components/BoothHeader';
+import { revealTrayPhoto } from '../../../../src/photobooth/photoTray';
 import {
   COUNTDOWN_OPTIONS,
   DEFAULT_CAPTURE_COUNT,
@@ -26,6 +27,7 @@ export default function BoothStudio({
   captureCount,
   initialPhotos,
   onCapturePhoto,
+  allowRetake = !onCapturePhoto,
   sampleCapture,
   station,
 }) {
@@ -50,6 +52,11 @@ export default function BoothStudio({
   const [filterId, setFilterId] = useState('original');
   const latestFilterRef = useRef('original');
   const [photos, setPhotos] = useState(() => Array.from({ length: requiredCount }, (_, index) => initialPhotos?.[index] || null));
+  const captureTrayRef = useRef(null);
+  const [latestCapture, setLatestCapture] = useState(null);
+  useEffect(() => {
+    if (latestCapture) revealTrayPhoto(captureTrayRef.current, latestCapture.index);
+  }, [latestCapture]);
   const [usingSamples, setUsingSamples] = useState(false);
 
   const [isShooting, setIsShooting] = useState(false);
@@ -143,7 +150,7 @@ export default function BoothStudio({
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  async function runSingleCapture(slotIndex, captureRun) {
+  async function runSingleCapture(slotIndex, captureRun, retake = false) {
     setActiveShotIndex(slotIndex);
     for (let sec = countdownSeconds; sec >= 1; sec -= 1) {
       if (captureRun !== captureRunRef.current) return false;
@@ -155,7 +162,8 @@ export default function BoothStudio({
 
     try {
       const dataUrl = usingSamples ? sampleCapture(slotIndex) : captureFrameFromVideo(videoRef.current, { mirrored });
-      if (onCapturePhoto) await onCapturePhoto(slotIndex, dataUrl);
+      if (onCapturePhoto) await onCapturePhoto(slotIndex, dataUrl, retake);
+      if (captureRun !== captureRunRef.current) return false;
       playShutterSound();
       setFlashActive(true);
       setTimeout(() => setFlashActive(false), 180);
@@ -164,6 +172,7 @@ export default function BoothStudio({
         next[slotIndex] = dataUrl;
         return next;
       });
+      setLatestCapture({ index: slotIndex });
       return dataUrl;
     } catch (err) {
       setCameraError(err?.message || 'Lỗi khi chụp ảnh.');
@@ -193,16 +202,29 @@ export default function BoothStudio({
     }
 
     if (captureRun !== captureRunRef.current) return;
-    finishCapture();
     if (capturedPhotos.every(Boolean)) {
+      if (capturedPhotos.length > 4) await waitMs(450);
+      if (captureRun !== captureRunRef.current) return;
+      finishCapture();
       onProceedToResult({ frame: selectedFrame, photos: capturedPhotos, filterId: latestFilterRef.current });
+      return;
     }
+    finishCapture();
   }
 
   function finishCapture() {
     setActiveShotIndex(null);
     setCountdownValue(null);
     setIsShooting(false);
+  }
+
+  async function retakePhoto(index) {
+    if (!allowRetake || isShooting || !photos[index] || (!cameraReady && !usingSamples)) return;
+    const run = ++captureRunRef.current;
+    setIsShooting(true);
+    setCameraError('');
+    await runSingleCapture(index, run, true);
+    if (run === captureRunRef.current) finishCapture();
   }
 
   function handleStopSequence() {
@@ -248,58 +270,64 @@ export default function BoothStudio({
         </header>}
 
       <main id={station ? 'booth-content' : undefined} tabIndex={station ? -1 : undefined} className="pb-kiosk-stage">
-        <div className="pb-booth-monitor-bezel">
-          <div className="pb-booth-screen">
-            <div className="pb-booth-screen-viewport">
-              <video ref={videoRef} autoPlay playsInline muted
-                className={`pb-video ${mirrored ? 'is-mirrored' : ''} ${cameraReady ? 'is-live' : ''}`}
-                style={{ filter: activeFilter.cssFilter }} />
-              {cameraReady && activeFilter.tint && (
-                <div className="pb-video-tint" style={{ backgroundColor: activeFilter.tint }} aria-hidden="true" />
-              )}
-              {capturedCount > 0 && !isShooting && !onCapturePhoto && (
-                <button type="button" className="pb-screen-clear-x" aria-label="Xóa tất cả ảnh đã chụp"
-                  onClick={() => setPhotos(Array(requiredCount).fill(null))}><SvgIcon name="x" /></button>
-              )}
-              <div className="pb-screen-counter" aria-live="polite"><span>Đã chụp {capturedCount} / {requiredCount} ảnh</span></div>
-              {(!cameraReady || cameraError || usingSamples) && (
-                <div className="pb-camera-off-state">
-                  <SvgIcon name="camera" size={34} />
-                  <h2>{usingSamples ? 'Camera mẫu' : cameraError ? 'Không thể truy cập camera' : 'Đang mở camera...'}</h2>
-                  {cameraError && <>
-                    <p>{cameraError}</p>
-                    {!usingSamples && <button type="button" className="btn btn-gold" onClick={() => initCamera(selectedDeviceId)}>
-                      <SvgIcon name="camera" /> Thử bật lại camera
-                    </button>}
-                  </>}
-                  {sampleCapture && !usingSamples && (
-                    <button type="button" className="btn btn-outline" onClick={() => setUsingSamples(true)}>
-                      Dùng camera mẫu
-                    </button>
-                  )}
-                </div>
-              )}
-              {countdownValue !== null && (
-                <div className="pb-countdown-overlay" role="status" aria-live="assertive">
-                  <span className="pb-countdown-slot">Tấm {(activeShotIndex ?? 0) + 1} / {requiredCount}</span>
-                  <strong className="pb-countdown-number" key={countdownValue}>{countdownValue}</strong>
-                </div>
-              )}
-              {flashActive && <div className="pb-shutter-flash" aria-hidden="true" />}
-              <div className="pb-booth-bottom-strip" style={{ '--pb-slot-cols': Math.min(requiredCount, 6) }}
-                aria-label="Tiến độ chụp ảnh">
-                {photos.map((photo, index) => (
-                  <div key={index} className={`pb-strip-slot ${photo ? 'is-filled' : ''} ${activeShotIndex === index ? 'is-capturing' : ''}`}>
-                    {photo ? (
-                      <img src={photo} alt={`Ảnh chụp số ${index + 1}`} style={{ filter: activeFilter.cssFilter }} draggable={false} />
-                    ) : (
-                      <span className="pb-strip-empty-num">{index + 1}</span>
+        <div className="pb-capture-row">
+          <div className="pb-booth-monitor-bezel">
+            <div className="pb-booth-screen">
+              <div className="pb-booth-screen-viewport">
+                <video ref={videoRef} autoPlay playsInline muted
+                  className={`pb-video ${mirrored ? 'is-mirrored' : ''} ${cameraReady ? 'is-live' : ''}`}
+                  style={{ filter: activeFilter.cssFilter }} />
+                {cameraReady && activeFilter.tint && (
+                  <div className="pb-video-tint" style={{ backgroundColor: activeFilter.tint }} aria-hidden="true" />
+                )}
+                {capturedCount > 0 && !isShooting && !onCapturePhoto && (
+                  <button type="button" className="pb-screen-clear-x" aria-label="Xóa tất cả ảnh đã chụp"
+                    onClick={() => setPhotos(Array(requiredCount).fill(null))}><SvgIcon name="x" /></button>
+                )}
+                <div className="pb-screen-counter" aria-live="polite"><span>Đã chụp {capturedCount} / {requiredCount} ảnh</span></div>
+                {(!cameraReady || cameraError || usingSamples) && (
+                  <div className="pb-camera-off-state">
+                    <SvgIcon name="camera" size={34} />
+                    <h2>{usingSamples ? 'Camera mẫu' : cameraError ? 'Không thể truy cập camera' : 'Đang mở camera...'}</h2>
+                    {cameraError && <>
+                      <p>{cameraError}</p>
+                      {!usingSamples && <button type="button" className="btn btn-gold" onClick={() => initCamera(selectedDeviceId)}>
+                        <SvgIcon name="camera" /> Thử bật lại camera
+                      </button>}
+                    </>}
+                    {sampleCapture && !usingSamples && (
+                      <button type="button" className="btn btn-outline" onClick={() => setUsingSamples(true)}>
+                        Dùng camera mẫu
+                      </button>
                     )}
                   </div>
-                ))}
+                )}
+                {countdownValue !== null && (
+                  <div className="pb-countdown-overlay" role="status" aria-live="assertive">
+                    <span className="pb-countdown-slot">Tấm {(activeShotIndex ?? 0) + 1} / {requiredCount}</span>
+                    <strong className="pb-countdown-number" key={countdownValue}>{countdownValue}</strong>
+                  </div>
+                )}
+                {flashActive && <div className="pb-shutter-flash" aria-hidden="true" />}
               </div>
+              <div className="pb-booth-wood-overlay" aria-hidden="true" />
             </div>
-            <div className="pb-booth-wood-overlay" aria-hidden="true" />
+          </div>
+          <div className="pb-capture-tray" ref={captureTrayRef} tabIndex={0} role="region"
+            aria-label="Tiến độ chụp ảnh">
+            {photos.map((photo, index) => (
+              <button key={index} type="button" data-photo-index={index}
+                disabled={!photo || !allowRetake || isShooting}
+                aria-label={photo ? `Chụp lại ảnh số ${index + 1}` : `Ô ảnh số ${index + 1}`}
+                onClick={() => void retakePhoto(index)}
+                className={`pb-strip-slot ${photo ? 'is-filled' : ''} ${activeShotIndex === index ? 'is-capturing' : ''}`}>
+                {photo ? (
+                  <img src={photo} alt={`Ảnh chụp số ${index + 1}`} style={{ filter: activeFilter.cssFilter }} draggable={false} />
+                ) : (
+                  <span className="pb-strip-empty-num">{index + 1}</span>
+                )}
+              </button>
+            ))}
           </div>
         </div>
 

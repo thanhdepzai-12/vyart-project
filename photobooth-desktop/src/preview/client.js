@@ -27,9 +27,9 @@ export async function readDesktopConnection() {
   return desktopConnection;
 }
 
-export async function authorizeMachine(accessToken, origin) {
+export async function authorizeMachine(accessToken) {
   if (!desktop) return call('authorize-machine', { accessToken });
-  const result = desktopResult(await desktop.authorize({ accessToken, origin }));
+  const result = desktopResult(await desktop.authorize(accessToken));
   desktopConnection = { origin: result.origin, paired: false };
   return result;
 }
@@ -99,7 +99,10 @@ export async function mediaBlob(url, role) {
     return new Blob([bytes], { type });
   }
   const response = await fetch(url, { headers: headers(role) });
-  if (!response.ok) throw new Error('Không tải được ảnh.');
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(failure.error || 'Không tải được ảnh. Vui lòng thử lại.'), { status: response.status });
+  }
   return response.blob();
 }
 
@@ -120,19 +123,20 @@ export function installPreviewBridge() {
       galleryUrls.forEach((url) => URL.revokeObjectURL(url));
       galleryUrls = [];
       const photos = await Promise.all(data.photos.map(async (photo) => {
-        const blob = await mediaBlob(photo.url, 'admin');
+        const blob = await mediaBlob(photo.thumbUrl || photo.url, 'admin');
         const assetUrl = URL.createObjectURL(blob);
         galleryUrls.push(assetUrl);
-        return { ...photo, assetUrl, size: blob.size };
+        return { ...photo, assetUrl, size: photo.size ?? blob.size };
       }));
       return { ...data, photos };
     },
-    async downloadSavedPhoto(id) {
-      const blob = await mediaBlob('/__booth/admin-media/' + id, 'admin');
-      const url = URL.createObjectURL(blob);
-      download(url, id + '.' + (blob.type.split('/')[1] || 'png'));
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return { ok: true };
+    async downloadSavedPhoto(id, format) {
+      const blob = await mediaBlob('/__booth/admin-media/' + encodeURIComponent(id) + '?format=' + format, 'admin');
+      downloadPhotoBlob(blob, 'MYFCam-' + id, format);
+    },
+    async previewSavedPhoto(id) {
+      const blob = await mediaBlob('/__booth/admin-media/' + encodeURIComponent(id), 'admin');
+      return URL.createObjectURL(blob);
     },
     deleteSavedPhoto: (data) => admin('deleteSavedPhoto', data),
     pickDirectory: async () => ({ canceled: true }),
@@ -142,6 +146,24 @@ export function installPreviewBridge() {
     recheckLicense: () => admin('recheck-license'),
     verifyLicense: (payload) => call('activate', payload),
   };
+}
+
+
+export async function downloadResultPhoto(blob, type) {
+  if (blob.type !== type) throw new Error('Ảnh chưa sẵn sàng ở định dạng đã chọn.');
+  const format = type === 'image/jpeg' ? 'jpeg' : 'png';
+  if (desktop) {
+    desktopResult(await desktop.savePhoto(format, new Uint8Array(await blob.arrayBuffer())));
+    return;
+  }
+  downloadPhotoBlob(blob, 'MYFCam-PhotoBooth', format);
+}
+
+export function downloadPhotoBlob(blob, filename, format) {
+  if (blob.type !== 'image/' + format) throw new Error('Máy chủ trả về ảnh sai định dạng.');
+  const url = URL.createObjectURL(blob);
+  download(url, filename + '.' + (format === 'jpeg' ? 'jpg' : 'png'));
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function download(url, filename) {

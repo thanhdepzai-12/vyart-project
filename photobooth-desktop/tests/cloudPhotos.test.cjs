@@ -29,7 +29,7 @@ test('desktop sends only its composed photo and keeps the same upload ID on retr
       return;
     }
     const photo = { id: 4, url: 'https://example.r2.cloudflarestorage.com/private.png', date: '2026-11-30' };
-    const payload = req.url.includes('?') ? { data: [photo], meta: { last_page: 1 } } : { data: photo };
+    const payload = req.url.includes('page=') ? { data: [photo], meta: { last_page: 1 } } : { data: photo };
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ success: true, ...payload }));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -51,7 +51,7 @@ test('desktop sends only its composed photo and keeps the same upload ID on retr
   await client.delete(4);
   assert.deepEqual(requests.map((entry) => entry.url), [
     '/api/v1/desktop/photos', '/api/v1/desktop/photos', '/api/v1/desktop/photos?page=1&date=2026-11-30',
-    '/api/v1/desktop/photos/4/download', '/api/v1/desktop/photos/4',
+    '/api/v1/desktop/photos/4/download?format=png', '/api/v1/desktop/photos/4',
   ]);
   for (const request of requests) {
     assert.equal(request.key, `Bearer ${key}`);

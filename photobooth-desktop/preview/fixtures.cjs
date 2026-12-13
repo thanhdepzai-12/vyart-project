@@ -41,7 +41,6 @@ function fixtureState() {
       { id: 'newspaper', name: 'Gói Khung báo', price: 70000, captureCount: 6, prints: 1, extraPrice: 10000, tags: ['vertical', 'grid', 'news'], frames: [], active: true },
     ],
     bank: { bank: '', account: '', holder: '' },
-    employees: [],
     machines: [{ id: randomBytes(8).toString('hex'), name: 'Buồng 01', pairCode: '430601', lastSeen: 0 }],
     orders: [],
     deletedGallery: [],

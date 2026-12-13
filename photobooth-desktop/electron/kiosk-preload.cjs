@@ -2,8 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('kioskApi', {
   status: () => ipcRenderer.invoke('kiosk:status'),
-  authorize: (details) => ipcRenderer.invoke('kiosk:authorize', details),
+  authorize: (accessToken) => ipcRenderer.invoke('kiosk:authorize', accessToken),
   action: (action, payload) => ipcRenderer.invoke('kiosk:action', action, payload),
   image: (route) => ipcRenderer.invoke('kiosk:image', route),
-  print: () => ipcRenderer.invoke('kiosk:print'),
+  savePhoto: (format, bytes) => ipcRenderer.invoke('kiosk:save-photo', format, bytes),
 });

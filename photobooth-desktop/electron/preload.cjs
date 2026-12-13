@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('boothApi', {
   openPhotoShare: (url) => ipcRenderer.invoke('photos:openShare', { url }),
   listSavedPhotos: (options = {}) => ipcRenderer.invoke('photos:list', options),
   deleteSavedPhoto: (payload) => ipcRenderer.invoke('photos:delete', payload),
-  downloadSavedPhoto: (id) => ipcRenderer.invoke('photos:download', { id }),
+  downloadSavedPhoto: (id, format) => ipcRenderer.invoke('photos:download', { id, format }),
 
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   pickDirectory: (field) => ipcRenderer.invoke('settings:pickDirectory', { field }),

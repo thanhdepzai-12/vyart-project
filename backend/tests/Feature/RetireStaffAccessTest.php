@@ -28,7 +28,10 @@ class RetireStaffAccessTest extends TestCase
             'session.driver' => 'database',
         ]);
         $retirement = database_path('migrations/2026_12_10_000003_retire_staff_access.php');
-        $paths = array_values(array_diff(glob(database_path('migrations/*.php')), [$retirement]));
+        $paths = array_values(array_filter(
+            glob(database_path('migrations/*.php')),
+            static fn (string $path): bool => basename($path) < basename($retirement),
+        ));
         $migrator = app('migrator');
         $migrator->getRepository()->createRepository();
         $migrator->run($paths);

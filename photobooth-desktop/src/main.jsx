@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import './styles/booth.css';
 import './styles/kiosk.css';
+import '../../../src/photobooth/photoTray.css';
 
 const root = createRoot(document.getElementById('root'));
 if (import.meta.env.MODE === 'booth-preview') {

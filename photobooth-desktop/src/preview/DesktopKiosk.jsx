@@ -10,5 +10,5 @@ export default function DesktopKiosk() {
   }, []);
 
   if (!connection) return <KioskPage customer title="Đang mở Photo Booth…"><Message error={error} /></KioskPage>;
-  return <Booth initialOrigin={connection.origin} />;
+  return <Booth />;
 }

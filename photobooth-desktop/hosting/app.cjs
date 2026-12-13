@@ -3,12 +3,13 @@ const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { createRequire } = require('node:module');
-const { createPreviewApi, readJson } = require('./preview/server.cjs');
+const { backupEmployeeState, createPreviewApi, readJson, retireEmployeeAccess } = require('./preview/server.cjs');
 const config = require('./config.json');
 
 const runtime = createRequire(path.join(__dirname, 'runtime', 'package.json'));
 const lockfile = runtime('proper-lockfile');
 const qrCode = runtime('qrcode');
+const sharp = runtime('sharp');
 const publicOrigin = new URL(config.publicOrigin).origin;
 const backendOrigin = new URL(config.backendOrigin).origin;
 const basePath = (config.basePath || '').replace(/\/+$/, '');
@@ -45,6 +46,43 @@ function readState(file) {
   return Buffer.concat([cipher.update(encrypted.subarray(28)), cipher.final()]).toString('utf8');
 }
 
+function lockWorkspace(directory) {
+  return lockfile.lock(data, {
+    lockfilePath: directory + '.lock', retries: { retries: 8, minTimeout: 60, maxTimeout: 300 },
+    stale: 30000,
+  });
+}
+
+function readWorkspace(file) {
+  const original = readState(file);
+  const saved = JSON.parse(original);
+  const shifts = new Map(saved.shifts);
+  if (!retireEmployeeAccess(saved.state, shifts)) return { original, saved, shifts };
+
+  if (fs.existsSync(file)) backupEmployeeState(file);
+  saved.shifts = [...shifts];
+  const sanitized = JSON.stringify(saved);
+  writeState(file, sanitized);
+  return { original: sanitized, saved, shifts, migrated: true };
+}
+
+async function migrateWorkspaces() {
+  let count = 0;
+  for (const entry of fs.readdirSync(data, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^[a-f0-9]{24}$/.test(entry.name)) continue;
+    const directory = path.join(data, entry.name);
+    const file = path.join(directory, 'state');
+    if (!fs.existsSync(file)) continue;
+    const release = await lockWorkspace(directory);
+    try {
+      if (readWorkspace(file).migrated) count++;
+    } finally {
+      await release();
+    }
+  }
+  console.log(JSON.stringify({ migratedWorkspaces: count }));
+}
+
 function json(response, status, value) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(value));
@@ -74,16 +112,11 @@ async function boothRequest(request, response, pathname) {
     if (route === 'action' && id === 'bootstrap') return json(response, 200, { activated: false });
     return json(response, 404, { error: 'Mã không còn hiệu lực hoặc cửa hàng chưa được kích hoạt.' });
   }
-  const release = await lockfile.lock(data, {
-    lockfilePath: directory + '.lock', retries: { retries: 8, minTimeout: 60, maxTimeout: 300 },
-    stale: 30000,
-  });
+  const release = await lockWorkspace(directory);
   try {
-    const original = readState(file);
-    const saved = JSON.parse(original);
-    const shifts = new Map(saved.shifts);
+    const { original, saved, shifts } = readWorkspace(file);
     const attempts = new Map(saved.attempts);
-    const handle = createPreviewApi({ directory, publicOrigin, backendOrigin, secret, qrCode, hosted: {
+    const handle = createPreviewApi({ directory, publicOrigin, backendOrigin, qrCode, sharp, hosted: {
       workspace, shifts, attempts, state: saved.state, pathname,
       sepay: process.env.SEPAY_ENABLED === 'true', sepaySecret: process.env.SEPAY_BOOTH_BRIDGE_SECRET,
       complete(state) {
@@ -102,7 +135,7 @@ const types = {
   '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html; charset=utf-8',
   '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
-const pages = /^\/(?:admins|employee|activate-booth|booth|booth-photos\/[a-f0-9]{48}|booth-payment\/[a-f0-9]{48})?\/?$/;
+const pages = /^\/(?:admins|activate-booth|booth|booth-photos\/[a-f0-9]{48}|booth-payment\/[a-f0-9]{48})?\/?$/;
 async function serve(request, response) {
   const url = new URL(request.url, publicOrigin);
   const pathname = basePath && (url.pathname === basePath || url.pathname.startsWith(basePath + '/'))
@@ -127,10 +160,17 @@ async function serve(request, response) {
   fs.createReadStream(file).pipe(response);
 }
 
-http.createServer((request, response) => {
-  serve(request, response).catch((error) => {
-    if (!error.status) console.error('Photo Booth hosting:', error.message);
-    if (response.headersSent) return response.destroy();
-    json(response, error.status || 503, { error: 'Máy chủ Photo Booth chưa thể xử lý yêu cầu.' });
+if (process.argv.includes('--retire-employee-access')) {
+  migrateWorkspaces().catch((error) => {
+    console.error('Could not retire Photo Booth employee access:', error.message);
+    process.exitCode = 1;
   });
-}).listen(process.env.PORT || 3000);
+} else {
+  http.createServer((request, response) => {
+    serve(request, response).catch((error) => {
+      if (!error.status) console.error('Photo Booth hosting:', error.message);
+      if (response.headersSent) return response.destroy();
+      json(response, error.status || 503, { error: 'Máy chủ Photo Booth chưa thể xử lý yêu cầu.' });
+    });
+  }).listen(process.env.PORT || 3000);
+}

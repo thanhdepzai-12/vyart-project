@@ -218,31 +218,6 @@
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
 }
 
-.mfc-co-address-preview {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: -4px 0 2px;
-  padding: 9px 12px;
-  border-radius: 9px;
-  background: rgba(29, 50, 45, 0.42);
-  border: 1px solid rgba(216, 224, 220, 0.16);
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--text-muted, #8a9b91);
-}
-
-.mfc-co-address-preview > i {
-  margin-top: 2px;
-  color: #d8e0dc;
-  flex-shrink: 0;
-}
-
-.mfc-co-address-preview strong {
-  color: #f0f5f2;
-  font-weight: 600;
-}
-
 /* Delivery Card (Hairline Editorial on Desktop, Pill Sub-card on Mobile) */
 .mfc-co-delivery-card {
   display: flex;
@@ -959,18 +934,6 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-  }
-
-  .mfc-co-step-tag {
-    display: block;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-muted, #8a9b91);
-    margin-bottom: 4px;
-  }
-
-  .mfc-co-step-tag strong {
-    color: #ffffff;
   }
 
   .mfc-co-mobile-title {

@@ -740,8 +740,9 @@
   padding: 4px 10px;
   border-radius: 8px;
 }
-.dash-upload-label {
-  cursor: pointer;
+.dash-logo-row > .mfc-file-upload {
+  flex: 1 1 220px;
+  max-width: 420px;
 }
 
 .dash-kiosk-row {
@@ -822,12 +823,74 @@
   gap: 16px;
 }
 
+@media (max-width: 680px) {
+  .dash-frame-editor-body {
+    padding-inline: 14px;
+  }
+
+  .dash-frame-editor-body .dash-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .dash-dialog-foot {
   padding-top: 14px;
   border-top: 1px solid var(--dash-border);
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.dash-confirm-modal {
+  width: min(100%, 440px);
+}
+
+.dash-confirm-modal-body {
+  padding: 22px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dash-confirm-modal-symbol {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 4px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dash-raised);
+  border: 1px solid var(--dash-border);
+  color: var(--dash-gold);
+}
+
+.dash-confirm-modal-symbol.is-danger {
+  background: rgba(231, 76, 60, 0.14);
+  border-color: rgba(231, 76, 60, 0.45);
+  color: #f39c93;
+}
+
+.dash-confirm-modal-body h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--dash-text);
+  overflow-wrap: anywhere;
+}
+
+.dash-confirm-modal-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--dash-muted);
+}
+
+.dash-confirm-modal-foot {
+  justify-content: center;
+  margin-top: 8px;
 }
 
 /* Visual Frame Editor */

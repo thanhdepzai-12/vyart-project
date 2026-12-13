@@ -52,13 +52,15 @@ return new class extends Migration
         }
 
         $sessions = DB::connection(config('session.connection'))->table(config('session.table'))->whereIn('user_id', $ids);
-        $tokens = DB::table('personal_access_tokens')->where('tokenable_type', (new User)->getMorphClass())->whereIn('tokenable_id', $ids);
-        $resets = DB::table('password_reset_tokens')->whereIn('email', $emails);
+        $hasTokens = Schema::hasTable('personal_access_tokens');
+        $hasResets = Schema::hasTable('password_reset_tokens');
+        $tokens = $hasTokens ? DB::table('personal_access_tokens')->where('tokenable_type', (new User)->getMorphClass())->whereIn('tokenable_id', $ids) : null;
+        $resets = $hasResets ? DB::table('password_reset_tokens')->whereIn('email', $emails) : null;
         $resetCodes = DB::table('password_reset_codes')->whereIn('user_id', $ids);
         $databaseSessions = config('session.driver') === 'database';
         $snapshot['sessions'] = $databaseSessions ? $sessions->get() : [];
-        $snapshot['personal_access_tokens'] = $tokens->get();
-        $snapshot['password_reset_tokens'] = $resets->get();
+        $snapshot['personal_access_tokens'] = $tokens ? $tokens->get() : [];
+        $snapshot['password_reset_tokens'] = $resets ? $resets->get() : [];
         $snapshot['password_reset_codes'] = $resetCodes->get();
         $snapshot['social_accounts'] = DB::table('social_accounts')->whereIn('user_id', $ids)->get();
         $this->backup($snapshot);
@@ -66,8 +68,8 @@ return new class extends Migration
         if ($databaseSessions) {
             $sessions->delete();
         }
-        $tokens->delete();
-        $resets->delete();
+        $tokens?->delete();
+        $resets?->delete();
         $resetCodes->delete();
 
         // Business references include cascade and SET NULL keys, which would otherwise lose history.

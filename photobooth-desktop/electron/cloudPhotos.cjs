@@ -16,7 +16,8 @@ function isLocalPhotoDownload(url, apiBaseUrl) {
   return LOOPBACK_HOSTS.includes(url.hostname)
     && !url.username && !url.password
     && url.origin === new URL(cloudEndpoint(apiBaseUrl)).origin
-    && url.pathname.startsWith('/storage/desktop/photo-tests/')
+    && (url.pathname.startsWith('/storage/desktop/photo-tests/') ||
+      /^\/desktop\/share\/\d+\/image$/.test(url.pathname))
     && url.searchParams.has('signature');
 }
 
@@ -83,8 +84,9 @@ function createCloudPhotos(store) {
       if (date) params.set('date', date);
       return request(`?${params}`);
     },
-    async download(id) {
-      const payload = await request(`/${encodeURIComponent(id)}/download`);
+    async download(id, format = 'png') {
+      if (format !== 'png' && format !== 'jpeg') throw new Error('Chỉ hỗ trợ ảnh PNG hoặc JPEG.');
+      const payload = await request(`/${encodeURIComponent(id)}/download?format=${format}`);
       return payload.data.url;
     },
     delete(id) {

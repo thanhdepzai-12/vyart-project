@@ -10,7 +10,6 @@ const MAX_BODY = 64 * 1024 * 1024;
 const PUBLIC_FIELDS = ['id', 'name', 'price', 'captureCount', 'prints', 'extraPrice', 'tags', 'active'];
 const token = () => crypto.randomBytes(24).toString('hex');
 const digest = (value) => crypto.createHash('sha256').update(value).digest('hex');
-const pinDigest = (pin, salt) => crypto.scryptSync(pin, salt, 32).toString('hex');
 const isPin = (value) => typeof value === 'string' && /^\d{4}$/.test(value);
 
 function check(condition, status, message) {
@@ -50,7 +49,7 @@ function send(response, data, status = 200) {
   response.end(JSON.stringify(data));
 }
 
-function writeImage(dir, filename, dataUrl, pngOnly = false) {
+function readImage(dataUrl, pngOnly = false) {
   const match = typeof dataUrl === 'string' && /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   check(match && (!pngOnly || match[1] === 'png'), 422, 'Tệp ảnh không hợp lệ.');
   const image = Buffer.from(match[2], 'base64');
@@ -61,12 +60,33 @@ function writeImage(dir, filename, dataUrl, pngOnly = false) {
     webp: image.subarray(0, 4).toString() === 'RIFF' && image.subarray(8, 12).toString() === 'WEBP',
   };
   check(valid[match[1]], 422, 'Tệp ảnh không hợp lệ.');
-  const file = filename + '.' + match[1];
+  return { image, extension: match[1] };
+}
+
+function writeImage(dir, filename, dataUrl, pngOnly = false) {
+  const { image, extension } = readImage(dataUrl, pngOnly);
+  const file = filename + '.' + extension;
   fs.writeFileSync(path.join(dir, file), image);
   return file;
 }
 
-function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, hosted = null, qrCode = require('qrcode') }) {
+function isOwnerSession(session) {
+  return session?.role === 'admin' && !session.employeeId;
+}
+
+function retireEmployeeAccess(state, shifts) {
+  const removedShifts = [...shifts].filter(([, session]) => !isOwnerSession(session));
+  const hasRoster = Boolean(state && Object.hasOwn(state, 'employees'));
+  if (hasRoster) delete state.employees;
+  for (const [id] of removedShifts) shifts.delete(id);
+  return hasRoster || removedShifts.length > 0;
+}
+
+function backupEmployeeState(file) {
+  fs.writeFileSync(file + '.before-employee-removal-' + token(), fs.readFileSync(file), { mode: 0o600, flag: 'wx' });
+}
+
+function createPreviewApi({ directory, publicOrigin, backendOrigin, hosted = null, qrCode = require('qrcode'), sharp = require('sharp') }) {
   const media = path.join(directory, 'media');
   if (!hosted || hosted.state) fs.mkdirSync(media, { recursive: true });
   const dataFile = path.join(directory, 'state.json');
@@ -74,29 +94,14 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
   const shifts = hosted?.shifts ?? new Map();
   const attempts = hosted?.attempts ?? new Map();
   const scopedToken = () => hosted ? hosted.workspace + token().slice(24) : token();
-  const pinKey = crypto.createHmac('sha256', secret).update('myfcam-preview-employee-pin').digest();
-
-  function sealPin(id, pin) {
-    const nonce = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', pinKey, nonce);
-    cipher.setAAD(Buffer.from(id));
-    const encrypted = Buffer.concat([cipher.update(pin, 'utf8'), cipher.final()]);
-    return Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64');
-  }
-
-  function revealPin(employee) {
-    if (!employee.sealedPin) return null;
-    const sealed = Buffer.from(employee.sealedPin, 'base64');
-    const decipher = crypto.createDecipheriv('aes-256-gcm', pinKey, sealed.subarray(0, 12));
-    decipher.setAAD(Buffer.from(employee.id));
-    decipher.setAuthTag(sealed.subarray(12, 28));
-    return Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]).toString('utf8');
+  if (!hosted && retireEmployeeAccess(state, shifts) && fs.existsSync(dataFile)) {
+    backupEmployeeState(dataFile);
   }
 
   function persist() {
     if (hosted) return;
     const temp = dataFile + '.tmp';
-    fs.writeFileSync(temp, JSON.stringify(state));
+    fs.writeFileSync(temp, JSON.stringify(state), { mode: 0o600 });
     fs.renameSync(temp, dataFile);
   }
 
@@ -153,6 +158,7 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
       pack: { name: pack.name, captureCount: pack.captureCount },
       ...(device ? {
         pack, selectedFrame, photos: rawPhotos?.map((_, index) => '/__booth/media/' + id + '/' + index),
+        canRetake: status === 'authorized',
         share: shareToken ? '/booth-photos/' + shareToken : null,
       } : { canShare: status === 'review' && Boolean(merged || rawPhotos?.length) }),
     };
@@ -175,12 +181,13 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
     return machine;
   }
 
-  function shift(request, admin = false) {
+  function ownerSession(request) {
     const key = request.headers['x-booth-shift'];
     const current = shifts.get(key);
-    if (current?.expiresAt <= Date.now()) shifts.delete(key);
-    check(current && current.expiresAt > Date.now(), 401, 'Vui lòng đăng nhập ca làm việc.');
-    check(!admin || current.role === 'admin', 403, 'Bạn cần quyền quản trị.');
+    if (!isOwnerSession(current) || !(current.expiresAt > Date.now())) {
+      shifts.delete(key);
+      check(false, 401, 'Vui lòng đăng nhập quản trị buồng chụp.');
+    }
     return current;
   }
 
@@ -275,17 +282,103 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
   }
 
   function selectGallery(request, payload) {
-    shift(request, true);
+    ownerSession(request);
     const entries = state.orders.filter((order) => order.merged && !state.deletedGallery.includes(order.id));
     const photos = entries.map((order) => ({
-      id: order.id, filename: order.id + '.png', frameName: order.selectedFrame?.name, frameSource: 'local',
+      id: order.id, filename: order.merged, frameName: order.selectedFrame?.name, frameSource: 'local',
       createdAt: new Date(order.createdAt).toISOString(),
+      size: order.fileSize,
       date: new Date(order.createdAt).toISOString().slice(0, 10),
       dateFolder: new Date(order.createdAt).toISOString().slice(0, 10),
-      thumbUrl: '/__booth/admin-media/' + order.id, url: '/__booth/admin-media/' + order.id,
+      thumbUrl: '/__booth/admin-media/' + order.id + (order.thumbnail ? '?thumb=1' : ''),
+      url: '/__booth/admin-media/' + order.id,
     })).filter((item) => !payload.dateFilter || item.dateFolder === payload.dateFilter);
     const start = Math.max(0, (Number(payload.page || 1) - 1) * 20);
     return { photos: photos.slice(start, start + 20), lastPage: Math.max(1, Math.ceil(photos.length / 20)), localGallery: true };
+  }
+
+  async function cloudPhotoRequest(suffix, options = {}) {
+    const result = await fetch(backendOrigin + '/api/v1/desktop/photos' + suffix, {
+      ...options,
+      redirect: 'error',
+      signal: AbortSignal.timeout(18000),
+      headers: {
+        Accept: 'application/json',
+        Authorization: 'Bearer ' + state.access.key,
+        'X-MYFCam-Device': state.access.device,
+      },
+    });
+    if (!result.ok) {
+      const json = await result.json().catch(() => ({}));
+      const status = result.status === 404 ? 404 : result.status === 403 ? 403 : 503;
+      check(false, status, json.message || 'Kho ảnh riêng chưa phản hồi. Vui lòng thử lại.');
+    }
+    return result;
+  }
+
+  async function saveMerged(order, source, finalize) {
+    const image = sharp(source, { limitInputPixels: 24_000_000 }).autoOrient();
+    const [webp, thumbnail] = await Promise.all([
+      image.clone().webp({ lossless: true }).toBuffer(),
+      image.clone().resize({ width: 300, height: 450, fit: 'inside', withoutEnlargement: true }).webp({ quality: 76 }).toBuffer(),
+    ]);
+    const generation = digest(webp).slice(0, 16);
+    const merged = order.id + '-' + generation + '.webp';
+    const thumb = order.id + '-' + generation + '-thumb.webp';
+    const store = async (filename, bytes) => {
+      const destination = path.join(media, filename);
+      if (fs.existsSync(destination)) return;
+      const temporary = destination + '.' + token().slice(0, 12) + '.tmp';
+      try {
+        await fs.promises.writeFile(temporary, bytes, { mode: 0o600 });
+        await fs.promises.rename(temporary, destination);
+      } finally {
+        await fs.promises.rm(temporary, { force: true });
+      }
+    };
+    await Promise.all([store(merged, webp), store(thumb, thumbnail)]);
+    let cloudId;
+    if (hosted && finalize) {
+      const hex = digest(hosted.workspace + ':' + order.id + ':' + generation);
+      const uploadId = hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-4' + hex.slice(13, 16)
+        + '-8' + hex.slice(17, 20) + '-' + hex.slice(20, 32);
+      const png = await image.png().toBuffer();
+      const body = new FormData();
+      body.set('upload_id', uploadId);
+      body.set('photo', new Blob([png], { type: 'image/png' }), order.id + '.png');
+      const response = await cloudPhotoRequest('', { method: 'POST', body });
+      cloudId = (await response.json()).data?.id;
+      check(Number.isSafeInteger(cloudId), 503, 'Kho ảnh chưa xác nhận đã lưu. Vui lòng thử lại.');
+    }
+    order.merged = merged;
+    order.thumbnail = thumb;
+    order.fileSize = webp.length;
+    if (cloudId) order.cloudPhotoId = cloudId;
+  }
+
+  async function exportPhoto(response, file, format, cloudId = null) {
+    check(format === 'png' || format === 'jpeg', 422, 'Chỉ hỗ trợ tải PNG hoặc JPEG.');
+    let bytes;
+    if (cloudId) {
+      const payload = await cloudPhotoRequest('/' + cloudId + '/download?format=' + format);
+      const url = new URL((await payload.json()).data.url, backendOrigin);
+      check(url.origin === new URL(backendOrigin).origin, 502, 'Địa chỉ tải ảnh không hợp lệ.');
+      const result = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(18000) });
+      check(result.ok && result.headers.get('Content-Type')?.split(';')[0] === 'image/' + format,
+        503, 'Không thể xuất ảnh từ kho. Vui lòng thử lại.');
+      bytes = Buffer.from(await result.arrayBuffer());
+    } else {
+      check(file && fs.existsSync(path.join(media, file)), 404, 'Ảnh chưa có hoặc đã được gỡ.');
+      const image = sharp(await fs.promises.readFile(path.join(media, file)), { limitInputPixels: 24_000_000 }).autoOrient();
+      bytes = await (format === 'png' ? image.png() : image.flatten({ background: '#fff' }).jpeg({ quality: 95 })).toBuffer();
+    }
+    const extension = format === 'jpeg' ? 'jpg' : 'png';
+    response.writeHead(200, {
+      'Content-Type': 'image/' + format, 'Content-Length': bytes.length, 'Cache-Control': 'private, no-store',
+      'Content-Disposition': 'attachment; filename="' + path.parse(file).name + '.' + extension + '"',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    response.end(bytes);
   }
 
   function mediaUrl(response, file, download = false) {
@@ -300,9 +393,10 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
 
   async function action(request, key, payload) {
     refreshExpiry();
+    const currentSession = shifts.get(request.headers['x-booth-shift']);
     if (key === 'bootstrap') return {
       activated: Boolean(state.access),
-      ...(hosted && state.access && !(shifts.get(request.headers['x-booth-shift'])?.expiresAt > Date.now()) ? {} : {
+      ...(hosted && state.access && !(isOwnerSession(currentSession) && currentSession.expiresAt > Date.now()) ? {} : {
         ...frameData(), license: { valid: Boolean(state.access) },
         stats: { totalPhotos: state.orders.filter((order) => order.merged).length },
       }),
@@ -315,7 +409,7 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
       const access = { key: inputKey, device: hosted ? 'booth-' + hosted.workspace : 'preview-' + token() };
       const verification = hosted ? { ...access, workspace: hosted.workspace } : access;
       const license = await licenseApi('verify', verification);
-      check(license?.valid, 403, 'Mã kích hoạt không hợp lệ, đã hết hạn hoặc đã dùng trên máy khác.');
+      check(license?.valid, 403, 'Mã kích hoạt không hợp lệ hoặc đã hết hạn.');
       check(hosted || !state.access, 409, 'Cửa hàng thử đã được kết nối.');
       if (hosted && state.access?.key !== inputKey) shifts.clear();
       state.access = access;
@@ -334,22 +428,16 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
         403, 'Bản quyền không còn hiệu lực. Hãy kiểm tra trong tài khoản MYFCam.');
     }
     if (key === 'login') {
+      check(payload.role === 'admin', 403, 'Cần đăng nhập bằng PIN của chủ cửa hàng.');
       throttle('login:' + request.socket.remoteAddress);
       if (shifts.size > 200) for (const [item, current] of shifts) if (current.expiresAt <= Date.now()) shifts.delete(item);
       check(isPin(payload.pin), 422, 'PIN cần đúng 4 chữ số.');
-      const role = payload.role === 'admin' ? 'admin' : 'employee';
-      let employee = null;
-      if (role === 'admin') {
-        check((await licenseApi('desktop-pin/verify', { ...state.access, pin: payload.pin }))?.valid, 403, 'PIN quản trị không đúng.');
-      } else {
-        employee = state.employees.find((item) => item.id === payload.employeeId && item.active);
-        check(employee && employee.pinHash === pinDigest(payload.pin, employee.salt), 403, 'Nhân viên hoặc PIN không đúng.');
-      }
+      check((await licenseApi('desktop-pin/verify', { ...state.access, pin: payload.pin }))?.valid, 403, 'PIN quản trị không đúng.');
       const key = token();
-      shifts.set(key, { role, name: employee?.name || 'Quản trị viên', employeeId: employee?.id, expiresAt: Date.now() + SHIFT_DURATION });
-      return { key, role, name: shifts.get(key).name };
+      const session = { role: 'admin', name: 'Quản trị viên', expiresAt: Date.now() + SHIFT_DURATION };
+      shifts.set(key, session);
+      return { key, role: session.role, name: session.name };
     }
-    if (key === 'roster') return state.employees.filter((item) => item.active).map(({ id, name }) => ({ id, name }));
     if (key === 'logout') {
       shifts.delete(request.headers['x-booth-shift']);
       return {};
@@ -420,7 +508,7 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
           qrDataUrl: order.status === 'waiting' ? await qrCode.toDataURL(payUrl, { width: 280, margin: 2 }) : null };
       }
       if (key === 'cancel') {
-        check(order.status === 'waiting' && order.received === 0, 409, 'Phiên đã nhận tiền. Vui lòng liên hệ nhân viên.');
+        check(order.status === 'waiting' && order.received === 0, 409, 'Phiên đã nhận tiền. Vui lòng liên hệ cửa hàng.');
         if (order.sepay) {
           try {
             await boothPayment(order, 'cancel');
@@ -436,17 +524,26 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
       }
       if (key === 'record-shot') {
         const index = positive(payload.index, 0, order.pack.captureCount - 1);
-        if (order.rawPhotos?.[index]) return orderView(order, true);
+        if (order.rawPhotos?.[index] && payload.retake !== true) return orderView(order, true);
         check(order.status === 'authorized' && order.selectedFrame, 409, 'Phiên chưa sẵn sàng chụp.');
         order.rawPhotos ||= [];
-        check(index === order.rawPhotos.length, 409, 'Ảnh cần được chụp theo thứ tự.');
-        order.rawPhotos.push(writeImage(media, order.id + '-raw-' + index, payload.dataUrl));
+        if (payload.retake === true) {
+          check(order.rawPhotos[index], 409, 'Ô ảnh này chưa được chụp.');
+          const replacement = order.id + '-raw-' + index + '-' + token().slice(0, 12);
+          order.rawPhotos[index] = writeImage(media, replacement, payload.dataUrl);
+        } else {
+          check(index === order.rawPhotos.length, 409, 'Ảnh cần được chụp theo thứ tự.');
+          order.rawPhotos.push(writeImage(media, order.id + '-raw-' + index, payload.dataUrl));
+        }
         if (order.rawPhotos.length === order.pack.captureCount) order.status = 'review';
       }
       if (key === 'share' || key === 'finish') {
         if (key === 'finish' && order.status === 'finished') return orderView(order, true);
         check(order.status === 'review', 409, 'Phiên đã kết thúc hoặc chưa chụp xong.');
-        if (payload.dataUrl) order.merged = writeImage(media, order.id + '-merged', payload.dataUrl);
+        if (payload.dataUrl) await saveMerged(order, readImage(payload.dataUrl).image, key === 'finish');
+        else if (key === 'finish' && order.merged && !order.cloudPhotoId) {
+          await saveMerged(order, await fs.promises.readFile(path.join(media, order.merged)), true);
+        }
         if (key === 'share') return sharePayload(order);
         order.status = 'finished';
         order.finishedAt = Date.now();
@@ -455,39 +552,35 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
       persist();
       return orderView(order, true);
     }
+    const owner = ownerSession(request);
     if (key === 'operations') {
-      const current = shift(request);
-      const isAdmin = current.role === 'admin';
       return {
-        packages: isAdmin ? state.packages : publicPackages(), machines: state.machines.map((machine) => machineView(machine, isAdmin)),
+        packages: state.packages, machines: state.machines.map((machine) => machineView(machine, true)),
         orders: state.orders.slice(0, 100).map((order) => orderView(order)), frames: state.frames, categories: state.categories,
         manualPayment: Boolean(hosted),
         sepaySettingsUrl: hosted?.sepay ? backendOrigin + '/profile?tab=photobooth&payments=sepay' : null,
-        ...(isAdmin ? { bank: state.bank, employees: state.employees.map(({ id, name, phone, active }) => ({ id, name, phone, active })) } : {}),
+        bank: state.bank,
       };
     }
-    if (key === 'cash-open' || key === 'cash-remainder' || key === 'staff-share' || key === 'confirm-payment') {
-      const current = shift(request);
+    if (key === 'cash-open' || key === 'cash-remainder' || key === 'share-order' || key === 'confirm-payment') {
       if (key === 'cash-open') {
         const machine = find(state.machines, payload.machineId);
         check(machine.tokenHash, 422, 'Ghép nối buồng trước khi mở phiên.');
         const order = createOrder(machine, payload.packageId, payload.extraPrints);
-        return orderView(receive(order, order.amount, 'cash', current.name));
+        return orderView(receive(order, order.amount, 'cash', owner.name));
       }
       const order = find(state.orders, payload.id);
       if (key === 'confirm-payment') {
         check(hosted && !order.sepay && order.status === 'waiting', 409, 'Phiên đã được xử lý hoặc hết hạn.');
-        return orderView(receive(order, order.amount, 'staff', current.name));
+        return orderView(receive(order, order.amount, 'transfer', owner.name));
       }
-      if (key === 'staff-share') {
+      if (key === 'share-order') {
         check(order.status === 'review', 409, 'QR tải ảnh đã hết hạn.');
         return sharePayload(order);
       }
       check(order.status === 'short', 409, 'Phiên không có khoản thanh toán thiếu.');
-      return orderView(receive(order, order.amount - order.received, 'cash', current.name));
+      return orderView(receive(order, order.amount - order.received, 'cash', owner.name));
     }
-    shift(request, true);
-    if (key === 'employee-pin') return { pin: revealPin(find(state.employees, payload.id)) };
     if (key === 'issue-machine-access') {
       const machine = find(state.machines, payload.id);
       check(!machine.tokenHash && machine.pairCode, 409, 'Buồng đã kết nối. Hãy chọn Ghép máy mới để cấp token mới.');
@@ -516,21 +609,6 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
       const account = String(payload.account || '').replace(/\s/g, '');
       check(/^\d{4,30}$/.test(account), 422, 'Số tài khoản không hợp lệ.');
       state.bank = { bank: name(payload.bank), account, holder: name(payload.holder) };
-    } else if (key === 'employee') {
-      const existing = payload.id ? find(state.employees, payload.id) : null;
-      const phone = String(payload.phone || '').replace(/\s/g, '');
-      check(/^\+?\d{8,15}$/.test(phone), 422, 'Số điện thoại không hợp lệ.');
-      check(existing && !payload.pin || isPin(payload.pin), 422, 'PIN nhân viên cần đúng 4 chữ số.');
-      const employee = { id: existing?.id || token().slice(0, 12), name: name(payload.name), phone, active: payload.active !== false, salt: existing?.salt || token() };
-      employee.pinHash = payload.pin ? pinDigest(payload.pin, employee.salt) : existing.pinHash;
-      if (payload.pin) employee.sealedPin = sealPin(employee.id, payload.pin);
-      if (existing) Object.assign(existing, employee);
-      else state.employees.push(employee);
-      if (payload.pin || !employee.active) for (const [id, session] of shifts) if (session.employeeId === employee.id) shifts.delete(id);
-    } else if (key === 'delete-employee') {
-      find(state.employees, payload.id);
-      state.employees = state.employees.filter((item) => item.id !== payload.id);
-      for (const [id, session] of shifts) if (session.employeeId === payload.id) shifts.delete(id);
     } else if (key === 'machine') {
       const existing = payload.id ? find(state.machines, payload.id) : null;
       const label = name(payload.name);
@@ -567,7 +645,8 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
   async function legacy(request, key, payload) {
     if (key === 'listSavedPhotos') return selectGallery(request, payload);
     if (key === 'deleteSavedPhoto') {
-      find(state.orders, payload.id);
+      const order = find(state.orders, payload.id);
+      if (order.cloudPhotoId) await cloudPhotoRequest('/' + order.cloudPhotoId, { method: 'DELETE' });
       state.deletedGallery.push(payload.id);
     } else if (key === 'updateSettings') {
       const { shopName, wordmark, subtitle, auraColor, defaultCountdown, removeLogo, logoDataUrl } = payload.branding || {};
@@ -665,15 +744,26 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
         return mediaUrl(response, order.rawPhotos?.[Number(index)]);
       }
       if (route === 'admin-media') {
-        const current = shift(request, true);
-        check(current && !state.deletedGallery.includes(id), 404, 'Ảnh đã được gỡ.');
-        return mediaUrl(response, find(state.orders, id).merged, url.searchParams.has('download'));
+        ownerSession(request);
+        check(!state.deletedGallery.includes(id), 404, 'Ảnh đã được gỡ.');
+        const order = find(state.orders, id);
+        const format = url.searchParams.get('format');
+        if (format || url.searchParams.has('download')) {
+          return await exportPhoto(response, order.merged, format || 'png', order.cloudPhotoId);
+        }
+        return mediaUrl(response, url.searchParams.has('thumb') && order.thumbnail ? order.thumbnail : order.merged);
       }
       if (route === 'share-data' || route === 'share-media') {
         const order = state.orders.find((item) => item.shareToken && item.shareToken === id);
         check(order?.status === 'review', 410, 'Phiên chụp đã kết thúc. Liên kết tải ảnh đã hết hạn.');
         const files = order.merged ? [order.merged] : order.rawPhotos;
-        if (route === 'share-media') return mediaUrl(response, files[Number(index)], url.searchParams.has('download'));
+        if (route === 'share-media') {
+          const file = files[Number(index)];
+          if (url.searchParams.has('download') || url.searchParams.has('format')) {
+            return await exportPhoto(response, file, url.searchParams.get('format') || 'png');
+          }
+          return mediaUrl(response, file);
+        }
         return send(response, files.map((_, position) => '/__booth/share-media/' + id + '/' + position));
       }
       check(false, 404, 'Không tìm thấy.');
@@ -685,4 +775,4 @@ function createPreviewApi({ directory, publicOrigin, backendOrigin, secret, host
   };
 }
 
-module.exports = { createPreviewApi, readJson };
+module.exports = { backupEmployeeState, createPreviewApi, readJson, retireEmployeeAccess };

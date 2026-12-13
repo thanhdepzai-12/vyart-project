@@ -576,8 +576,8 @@ function registerIpcHandlers() {
     return { ok: true };
   });
 
-  ipcMain.handle('photos:download', async (_event, { id }) => {
-    const url = new URL(await cloudPhotos.download(id));
+  ipcMain.handle('photos:download', async (_event, { id, format }) => {
+    const url = new URL(await cloudPhotos.download(id, format));
     if (isLocalPhotoDownload(url, store.getConfig().apiBaseUrl)) {
       mainWindow.webContents.downloadURL(url.href);
       return;

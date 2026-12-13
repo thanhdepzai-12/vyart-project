@@ -10,7 +10,7 @@ import preview from './server.cjs';
 
 const source = path.dirname(fileURLToPath(import.meta.url));
 const desktop = path.resolve(source, '..');
-const repo = path.resolve(desktop, '..');
+const repo = path.resolve(desktop, '../..');
 const backend = path.join(repo, 'backend');
 const runtime = path.join(desktop, 'preview-data');
 const storefront = path.join(runtime, 'storefront');
@@ -106,7 +106,7 @@ const child = spawn(php, ['-S', '127.0.0.1:' + backendPort, phpRouter], {
 child.on('error', (error) => { console.error(error); process.exit(1); });
 child.on('exit', (code) => process.exit(code || 0));
 
-const spaRoutes = /^\/(booth|admins|employee|activate-booth|booth-payment|booth-photos)(?:\/|$)/;
+const spaRoutes = /^\/(booth|admins|activate-booth|booth-payment|booth-photos)(?:\/|$)/;
 const viteRoutes = /^\/(?:src|@vite|@fs|@id|@react-refresh|node_modules)(?:\/|$)/;
 const backendRoutes = /^\/(?:api|sanctum|up|storage|auth|desktop-photo-share|photobooth-share\.css|photobooth-share\.js)(?:\/|$)/;
 const mime = new Map(Object.entries({
@@ -149,7 +149,7 @@ function storefrontMiddleware(req, res, next) {
 }
 
 const api = preview.createPreviewApi({
-  directory: path.join(runtime, 'booth'), publicOrigin, backendOrigin, secret: credentials.appKey,
+  directory: path.join(runtime, 'booth'), publicOrigin, backendOrigin,
 });
 const vite = await createServer({
   root: desktop,
@@ -180,7 +180,6 @@ await vite.listen();
 console.log('MYFCam Wi-Fi  ' + publicOrigin);
 console.log('Booth        ' + publicOrigin + '/booth');
 console.log('Admin        ' + publicOrigin + '/admins?section=admin');
-console.log('Employee     ' + publicOrigin + '/employee');
 console.log('Demo logins  ' + credentialsFile);
 if (!https) console.log('Camera      ' + protocol + '://localhost:' + port + '/booth (LAN browsers can use the sample camera)');
 

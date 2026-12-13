@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import SvgIcon from '../components/SvgIcon';
 import BoothHeader from '../components/BoothHeader';
-import PrintDialog from './PrintDialog';
-import { boothAssetUrl } from '../preview/client';
+import { boothAssetUrl, downloadResultPhoto } from '../preview/client';
+import { revealTrayPhoto } from '../../../../src/photobooth/photoTray';
 import {
   PHOTOBOOTH_FILTERS,
   composePhotoBoothImage,
@@ -41,12 +41,17 @@ export default function BoothResult({
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const slotCount = selectedFrame ? getRequiredPhotoCount(selectedFrame) : photos.length;
-  const [selection, setSelection] = useState([]);
+  const [selection, setSelection] = useState(() => photos.slice(0, slotCount).map((_, index) => index));
   const assignments = useMemo(
     () => Array.from({ length: slotCount }, (_, index) => selection[index] ?? null),
     [slotCount, selection],
   );
   const [trayCollapsed, setTrayCollapsed] = useState(false);
+  const pickTrayRef = useRef(null);
+  const [revealedPhoto, setRevealedPhoto] = useState(null);
+  useEffect(() => {
+    if (revealedPhoto) revealTrayPhoto(pickTrayRef.current, revealedPhoto.index);
+  }, [revealedPhoto]);
   const assignedPhotos = useMemo(() => assignments.map((index) => photos[index] ?? null), [assignments, photos]);
   const allSlotsFilled = assignments.every((index) => index !== null);
   const frameLayout = selectedFrame && normalizeLayoutConfig(
@@ -63,7 +68,10 @@ export default function BoothResult({
   const [saving, setSaving] = useState(false);
   const [savedResult, setSavedResult] = useState(null);
   const [saveError, setSaveError] = useState('');
-  const [printOpen, setPrintOpen] = useState(false);
+  const finishPending = useRef(false);
+  const downloadedResult = useRef(null);
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState('');
 
   // Re-compose live preview whenever frame, filter, format, or photos change
   useEffect(() => {
@@ -131,12 +139,19 @@ export default function BoothResult({
     });
   }, [visibleFrames, search, selectedCategory]);
 
+  async function masterDataUrl() {
+    const master = composed.blob.type === 'image/png' ? composed : await composePhotoBoothImage({
+      frame: selectedFrame, photos: assignedPhotos, filterId, format: 'image/png', asBlob: true,
+    });
+    return readBlobAsDataUrl(master.blob);
+  }
+
   async function handleSaveAndGenerateQr() {
     if (saving || (!paidSession && (!allSlotsFilled || !composed?.blob || composing))) return;
     setSaving(true);
     setSaveError('');
     try {
-      const dataUrl = allSlotsFilled && composed?.blob && !composing ? await readBlobAsDataUrl(composed.blob) : null;
+      const dataUrl = allSlotsFilled && composed?.blob && !composing ? await masterDataUrl() : null;
       const res = paidSession
         ? { ok: true, ...(await paidSession.share(dataUrl)) }
         : await window.boothApi.saveComposedPhoto({
@@ -161,6 +176,28 @@ export default function BoothResult({
 
   const currentSave = paidSession || (!composing && savedResult?.uploadId === composed?.uploadId) ? savedResult : null;
 
+  const resultReady = allSlotsFilled && !composing && composed?.blob.type === format;
+
+  async function handleDownloadAndFinish() {
+    if (!resultReady || saving || finishPending.current) return;
+    finishPending.current = true;
+    setFinishing(true);
+    setFinishError('');
+    try {
+      if (downloadedResult.current !== composed.uploadId) {
+        await downloadResultPhoto(composed.blob, format);
+        downloadedResult.current = composed.uploadId;
+      }
+      if (paidSession) await paidSession.finish(await masterDataUrl());
+      else onNewSession();
+    } catch (error) {
+      setFinishError(error?.message || 'Không thể tải ảnh hoặc hoàn tất phiên chụp. Vui lòng thử lại.');
+    } finally {
+      finishPending.current = false;
+      setFinishing(false);
+    }
+  }
+
   async function openSavedPhoto() {
     try {
       await window.boothApi.openPhotoShare(currentSave.shareUrl);
@@ -170,6 +207,8 @@ export default function BoothResult({
   }
 
   function pickPhoto(photoIndex) {
+    setTrayCollapsed(false);
+    setRevealedPhoto({ index: photoIndex });
     setSelection((current) => current.includes(photoIndex)
       ? current.filter((index) => index !== photoIndex)
       : current.length < slotCount ? [...current, photoIndex] : current);
@@ -200,7 +239,7 @@ export default function BoothResult({
       <main id={paidSession ? 'booth-content' : undefined} tabIndex={paidSession ? -1 : undefined} className="pb-result-wide pb-result-kiosk-body">
         <div className="pb-result-picker-layout">
           <aside className="pb-result-preview-col pb-kiosk-glass">
-            {paidSession && <h2 className="booth-panel-heading">Xem trước bản in</h2>}
+            {paidSession && <h2 className="booth-panel-heading">Xem trước ảnh chụp</h2>}
             <div className="pb-result-preview-box">
               {composing && !previewUrl && <p role="status">Đang chuẩn bị khung...</p>}
               {composeError && <p className="pb-result-error" role="alert">{composeError}</p>}
@@ -245,16 +284,33 @@ export default function BoothResult({
 
             <div className="pb-result-actions">
               {saveError && <p className="pb-result-error" role="alert">{saveError}</p>}
+              {finishError && <p className="pb-result-error" role="alert">{finishError}</p>}
+              {!allSlotsFilled && (
+                <div className="pb-result-hint" role="status">
+                  <span>
+                    Đã chọn {selection.length}/{slotCount} ảnh. Chọn đủ {slotCount} ảnh để tải và kết thúc phiên.
+                  </span>
+                  {photos.length >= slotCount && (
+                    <button
+                      type="button"
+                      className="pb-kiosk-pill-btn active"
+                      onClick={() => setSelection(photos.slice(0, slotCount).map((_, index) => index))}
+                    >
+                      Điền tự động {slotCount} ảnh
+                    </button>
+                  )}
+                </div>
+              )}
               <button type="button" className="btn btn-gold full-width"
-                disabled={saving || (!paidSession && (!allSlotsFilled || composing || !composed?.blob))} onClick={handleSaveAndGenerateQr}>
+                disabled={!resultReady || saving || finishing}
+                onClick={() => void handleDownloadAndFinish()}>
+                <SvgIcon name="download" /> {finishing ? 'Đang tải và kết thúc phiên…' : `Tải ${format === 'image/jpeg' ? 'JPEG' : 'PNG'} và kết thúc phiên`}
+              </button>
+              <button type="button" className="btn btn-outline full-width"
+                disabled={saving || finishing || (!paidSession && (!allSlotsFilled || composing || !composed?.blob))} onClick={handleSaveAndGenerateQr}>
                 <SvgIcon name="qr" />
                 {saving ? 'Đang tạo mã QR...' : currentSave?.qrDataUrl ? 'Cập nhật ảnh trong QR' : 'Tạo mã QR để lưu ảnh'}
               </button>
-              {paidSession && (
-                <button type="button" className="btn btn-outline full-width"
-                  disabled={!allSlotsFilled || composing || saving || !composed?.blob}
-                  onClick={() => setPrintOpen(true)}>In {paidSession.printCount} bản</button>
-              )}
             </div>
 
             {currentSave && (
@@ -283,7 +339,7 @@ export default function BoothResult({
               <div className="pb-pick-tray-head">
                 <div>
                   <h2>Ảnh đã chụp</h2>
-                  <p>{allSlotsFilled ? 'Bấm lại ảnh để bỏ chọn.' : 'Chọn ảnh theo thứ tự bạn muốn ghép vào khung.'}</p>
+                  <p>{allSlotsFilled ? 'Bấm lại ảnh để bỏ chọn.' : 'Chọn đủ ảnh hoặc bấm Điền tự động để tải ảnh.'}</p>
                 </div>
                 {paidSession && <span className="booth-selection-count" role="status">{selection.length}/{slotCount} đã chọn</span>}
                 <button type="button" className="pb-kiosk-pill-btn pb-desktop-tray-toggle" aria-expanded={!trayCollapsed}
@@ -298,12 +354,12 @@ export default function BoothResult({
                     onClick={() => setSelection([])} disabled={paidSession && !selection.length}>Bỏ chọn tất cả</button>
                 </div>
 
-                <div className="pb-desktop-pick-grid" role="group" aria-label="Các ảnh vừa chụp">
+                <div className="pb-desktop-pick-grid" ref={pickTrayRef} tabIndex={0} role="group" aria-label="Các ảnh vừa chụp">
                   {photos.map((photo, index) => {
                     const assignedSlot = assignments.indexOf(index);
                     const badgeId = `pb-captured-order-${index}`;
                     return (
-                      <button key={index} type="button" className="pb-captured-pick-card"
+                      <button key={index} data-photo-index={index} type="button" className="pb-captured-pick-card"
                         onClick={() => pickPhoto(index)} aria-label={`Ảnh ${index + 1}`}
                         aria-pressed={assignedSlot !== -1} aria-describedby={assignedSlot !== -1 ? badgeId : undefined}>
                         <img src={photo} alt="" style={{ filter: activeFilter.cssFilter }} draggable={false} />
@@ -350,8 +406,16 @@ export default function BoothResult({
                   return (
                     <button type="button" key={frame.frameKey} className={`pb-gallery-frame-card ${selected ? 'active' : ''}`}
                       aria-pressed={selected} onClick={() => {
+                        const needed = getRequiredPhotoCount(frame);
                         setSelectedFrameKey(frame.frameKey);
-                        setSelection((current) => current.slice(0, getRequiredPhotoCount(frame)));
+                        setSelection((current) => {
+                          const kept = current.slice(0, needed);
+                          if (kept.length >= needed) return kept;
+                          const remaining = photos
+                            .map((_, idx) => idx)
+                            .filter((idx) => !kept.includes(idx));
+                          return [...kept, ...remaining].slice(0, needed);
+                        });
                       }}>
                       <div className="pb-gallery-frame-img-wrap">
                         <img src={boothAssetUrl(frame.thumbnail_url || frame.frame_url)} alt={frame.name} loading="lazy" />
@@ -367,10 +431,6 @@ export default function BoothResult({
           </section>
         </div>
       </main>
-      {paidSession && printOpen && (
-        <PrintDialog previewUrl={previewUrl} copies={paidSession.printCount} onClose={() => setPrintOpen(false)}
-          onFinish={async () => paidSession.finish(await readBlobAsDataUrl(composed.blob))} />
-      )}
     </div>
   );
 }

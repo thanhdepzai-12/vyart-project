@@ -4,7 +4,8 @@ import PinCodeInput from '../components/PinCodeInput';
 import AdminConsole from '../admin/AdminConsole';
 import { Booth, KioskPage, FrameProofs, Message, useTask } from './Kiosk';
 import Operations, { operationTabs } from './Operations';
-import { boothBasePath, boothPage, boothProfile, call, download, mediaBlob, money, readShift, saveShift, statusLabels } from './client';
+import { boothBasePath, boothPage, boothProfile, call, downloadPhotoBlob, mediaBlob, money, readShift, saveShift, statusLabels } from './client';
+import { version as boothVersion } from '../../package.json';
 
 function Activation({ onActivated, frames }) {
   const [key, setKey] = useState('');
@@ -30,77 +31,52 @@ function Activation({ onActivated, frames }) {
   </KioskPage>;
 }
 
-function SignIn({ role, onSignIn }) {
+function SignIn({ onSignIn }) {
   const [pin, setPin] = useState('');
-  const [employeeId, setEmployeeId] = useState('');
-  const [workers, setWorkers] = useState([]);
   const { error, busy, run } = useTask();
-  useEffect(() => {
-    if (role === 'employee') void run(async () => setWorkers(await call('roster')));
-  }, [role]);
-  return <KioskPage title={role === 'admin' ? 'Đăng nhập quản trị' : 'Đăng nhập ca làm việc'} variant="pin"
-    description={role === 'admin' ? 'Dùng PIN đã đặt trong Phần mềm của tôi.' : 'Chọn tên và nhập PIN do quản trị viên cấp.'}>
+  return <KioskPage title="Đăng nhập quản trị" variant="pin"
+    description="Dùng PIN đã đặt trong Phần mềm của tôi.">
     <form className="booth-preview-panel booth-sign-in" onSubmit={(event) => {
       event.preventDefault();
       void run(async () => {
-        const shift = await call('login', { role, employeeId, pin });
-        saveShift(role, shift);
+        const shift = await call('login', { role: 'admin', pin });
+        saveShift('admin', shift);
         onSignIn(shift);
       });
     }}>
-      {role === 'employee' && <label>Nhân viên
-        <select value={employeeId} required onChange={(event) => setEmployeeId(event.target.value)}>
-          <option value="">{workers.length ? 'Chọn tên của bạn' : 'Chưa cấp tài khoản nhân viên'}</option>
-          {workers.map((worker) => <option key={worker.id} value={worker.id}>{worker.name}</option>)}
-        </select>
-      </label>}
       <PinCodeInput label="PIN 4 số" value={pin} onChange={setPin}
         aria-invalid={Boolean(error)} aria-describedby={error ? 'booth-login-error' : undefined} />
       <Message id="booth-login-error" error={error} />
       <button className="btn btn-gold" disabled={busy}>Đăng nhập</button>
-      {role === 'admin' && <a className="booth-text-link" href={boothProfile}>Mở Phần mềm của tôi <SvgIcon name="arrow-right" size={15} /></a>}
-      {role === 'admin' && import.meta.env.VITE_BOOTH_STOREFRONT_URL && (
+      <a className="booth-text-link" href={boothProfile}>Mở Phần mềm của tôi <SvgIcon name="arrow-right" size={15} /></a>
+      {import.meta.env.VITE_BOOTH_STOREFRONT_URL && (
         <a className="booth-text-link" href={boothPage('/activate-booth' + window.location.search)}>Nhập mã kết nối mới</a>
       )}
     </form>
   </KioskPage>;
 }
 
-function Operator({ role, setup }) {
-  const [shift, setShift] = useState(() => readShift(role));
+function OwnerConsole({ setup }) {
+  const [shift, setShift] = useState(() => readShift('admin'));
   const [data, setData] = useState(setup);
   const logOut = useCallback(() => {
-    saveShift(role, null);
+    saveShift('admin', null);
     setShift(null);
-  }, [role]);
+  }, []);
   async function endShift() {
-    try { await call('logout', {}, role); }
+    try { await call('logout', {}, 'admin'); }
     finally { logOut(); }
   }
-  if (!shift) return <SignIn role={role} onSignIn={async (session) => {
-    setData(await call('bootstrap', {}, role));
+  if (!shift) return <SignIn onSignIn={async (session) => {
+    setData(await call('bootstrap', {}, 'admin'));
     setShift(session);
   }} />;
-  if (role === 'employee') return (
-    <div className="admin-dashboard booth-admin ops-employee">
-      <header className="ops-shift-header">
-        <div className="dash-brand"><span className="dash-brand-mark"><SvgIcon name="camera" /></span>
-          <div><strong>{shift.name}</strong><span>Ca làm việc</span></div>
-        </div>
-        <div className="dash-header-actions">
-          <a className="dash-button secondary" href={boothPage('/booth')}>Mở buồng chụp</a>
-          <button className="dash-button secondary" onClick={() => void endShift()}>Kết thúc ca</button>
-        </div>
-      </header>
-      <main className="dash-main"><Operations tab="sessions" role={role} onExpired={logOut} /></main>
-    </div>
-  );
   const section = new URLSearchParams(window.location.search).get('section');
   const overview = section === 'admin' ? 'overview' : section;
-  return <AdminConsole {...data} appVersion={import.meta.env.VITE_BOOTH_STOREFRONT_URL ? '4.0' : 'preview'}
+  return <AdminConsole {...data} appVersion={boothVersion}
     initialTab={overview} extraTabs={operationTabs} externalAdminPin accountUrl={boothProfile}
     onTabLocation={(tab) => boothPage('/admins?section=' + tab)}
-    onExtraTab={(tab) => <Operations key={tab} tab={tab} role={role} onExpired={logOut} />}
+    onExtraTab={(tab) => <Operations key={tab} tab={tab} onExpired={logOut} />}
     onDataUpdated={(patch) => setData((current) => ({ ...current, ...patch }))}
     onExitAdmin={() => window.location.assign(boothPage('/booth'))}
     onLicenseCleared={() => void endShift()}
@@ -158,9 +134,9 @@ function PaymentSimulator({ id }) {
           </>}
           {copyStatus && <small role="status">{copyStatus}</small>}
           {order.status === 'authorized' && <p>Đã thanh toán. Bạn có thể tiếp tục tại buồng chụp.</p>}
-          {order.status === 'payment_review' && <p>Vui lòng báo nhân viên mã phiên để đối soát khoản đã chuyển.</p>}
+          {order.status === 'payment_review' && <p>Vui lòng gửi mã phiên cho cửa hàng để đối soát khoản đã chuyển.</p>}
           <Message error={error} />
-        </> : <p>Vui lòng báo nhân viên sau khi thanh toán để mở phiên chụp.</p>}
+        </> : <p>Vui lòng báo cửa hàng sau khi thanh toán để mở phiên chụp.</p>}
       </div>
     </KioskPage>
   );
@@ -178,7 +154,7 @@ function PaymentSimulator({ id }) {
             onChange={(event) => setAmount(event.target.value)} /></label>
           <button className="btn btn-gold" disabled={busy}>Xác nhận thanh toán thử</button>
         </>}
-        {order.status === 'short' && <p>Còn thiếu {money(order.amount - order.received)}. Vui lòng gặp nhân viên.</p>}
+        {order.status === 'short' && <p>Còn thiếu {money(order.amount - order.received)}. Vui lòng liên hệ cửa hàng.</p>}
         {order.status === 'authorized' && <p>Đã thanh toán đủ. Buồng sẽ tự mở phiên.</p>}
       </>}
       <Message error={error} />
@@ -202,8 +178,9 @@ function PhotoShare({ id }) {
     if (!navigator.share || !navigator.canShare || !photos.length) return undefined;
     let current = true;
     for (const [index, url] of photos.entries()) {
-      void mediaBlob(url).then((blob) => {
-        const file = new File([blob], 'MYFCam-' + (index + 1) + '.' + blob.type.split('/')[1], { type: blob.type });
+      void mediaBlob(url + '?format=png').then((blob) => {
+        if (blob.type !== 'image/png') return;
+        const file = new File([blob], 'MYFCam-' + (index + 1) + '.png', { type: blob.type });
         if (current && navigator.canShare({ files: [file] })) setFiles((previous) => ({ ...previous, [url]: file }));
       }).catch(() => {});
     }
@@ -211,6 +188,7 @@ function PhotoShare({ id }) {
   }, [photos]);
   return <KioskPage customer title="Ảnh Photo Booth của bạn" variant="share">
     <Message error={error} />
+    {busy && <p role="status">Đang chuẩn bị ảnh…</p>}
     <div className="booth-share-photos">
       {photos.map((url, index) => <div className="booth-preview-panel" key={url}>
         <img src={url} alt={photos.length === 1 ? 'Ảnh Photo Booth' : 'Ảnh chụp số ' + (index + 1)} />
@@ -220,8 +198,11 @@ function PhotoShare({ id }) {
             catch (err) { if (err.name !== 'AbortError') throw err; }
             return;
           }
-          download(url + '?download', 'MYFCam-' + (index + 1));
+          downloadPhotoBlob(await mediaBlob(url + '?format=png'), 'MYFCam-' + (index + 1), 'png');
         })}><SvgIcon name="download" /> Lưu ảnh</button>
+        <button className="btn btn-outline" type="button" disabled={busy} onClick={() => void run(async () => {
+          downloadPhotoBlob(await mediaBlob(url + '?format=jpeg'), 'MYFCam-' + (index + 1), 'jpeg');
+        })}>Tải JPEG</button>
       </div>)}
     </div>
   </KioskPage>;
@@ -247,7 +228,6 @@ export default function PreviewApp() {
     return <Activation frames={setup.frames || []} onActivated={page === 'activate-booth'
       ? () => window.location.assign(boothPage('/admins?section=machines')) : load} />;
   }
-  if (page === 'admins') return <Operator role="admin" setup={setup} />;
-  if (page === 'employee') return <Operator role="employee" setup={setup} />;
+  if (page === 'admins') return <OwnerConsole setup={setup} />;
   return <Booth setup={setup} />;
 }

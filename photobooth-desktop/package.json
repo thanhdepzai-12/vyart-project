@@ -1,7 +1,7 @@
 {
   "name": "myfcam-photobooth-desktop",
   "productName": "MYFCam Photo Booth",
-  "version": "4.0.1",
+  "version": "4.0.4",
   "description": "Buồng chụp MYFCam cho Windows, kết nối với trang quản trị Photo Booth trên web.",
   "author": "MYFCam",
   "private": true,
@@ -26,6 +26,7 @@
     "cross-env": "^7.0.3",
     "electron": "^35.1.5",
     "electron-builder": "^25.1.8",
+    "sharp": "0.34.5",
     "vite": "^6.2.0",
     "wait-on": "^8.0.3"
   },

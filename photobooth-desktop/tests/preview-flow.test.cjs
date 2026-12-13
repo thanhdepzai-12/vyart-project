@@ -1,11 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
-const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createPreviewApi } = require('../preview/server.cjs');
 const { fixtureState } = require('../preview/fixtures.cjs');
+const sharp = require('sharp');
 
 const samplePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aCrsAAAAASUVORK5CYII=';
 
@@ -43,9 +44,13 @@ test('preview charges the selected plan, resumes shots, gates photos and invalid
   t.after(() => server.close());
   const stateFile = path.join(directory, 'state.json');
   const initialState = fixtureState();
-  initialState.employees.push({ id: 'legacy', name: 'Ca cũ', phone: '0900000001', active: false, salt: 'test-salt', pinHash: 'test-hash' });
+  initialState.employees = [{ id: 'legacy', name: 'Ca cũ', phone: '0900000001', active: false, salt: 'test-salt', pinHash: 'test-hash' }];
   writeFileSync(stateFile, JSON.stringify(initialState));
-  handle = createPreviewApi({ directory, backendOrigin, publicOrigin: origin, secret: 'test-preview-secret' });
+  handle = createPreviewApi({ directory, backendOrigin, publicOrigin: origin });
+  const backup = readdirSync(directory).find((file) => file.startsWith('state.json.before-employee-removal-'));
+  assert.ok(backup);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(directory, backup), 'utf8')), initialState);
+  assert.equal(Object.hasOwn(JSON.parse(readFileSync(stateFile, 'utf8')), 'employees'), false);
   const action = async (name, data = {}, options = {}) => {
     const result = await fetch(origin + '/__booth/action/' + name, {
       method: 'POST',
@@ -59,24 +64,18 @@ test('preview charges the selected plan, resumes shots, gates photos and invalid
   await action('activate', { key: 'MFC-' + 'a'.repeat(48) });
   await action('login', { role: 'admin', pin: '1111' }, { status: 403 });
   const admin = { 'X-Booth-Shift': (await action('login', { role: 'admin', pin: '0123' })).key };
-  await action('employee', { name: 'Ca sáng', phone: '0900000000', pin: '0621' }, { headers: admin });
-  const [worker] = await action('roster');
-  assert.deepEqual(Object.keys(worker), ['id', 'name']);
-  const employee = { 'X-Booth-Shift': (await action('login', { role: 'employee', employeeId: worker.id, pin: '0621' })).key };
-  const pinRequest = { id: worker.id };
-  await action('employee-pin', pinRequest, { status: 401 });
-  await action('employee-pin', pinRequest, { headers: employee, status: 403 });
-  assert.deepEqual(await action('employee-pin', pinRequest, { headers: admin }), { pin: '0621' });
-  assert.deepEqual(await action('employee-pin', { id: 'legacy' }, { headers: admin }), { pin: null });
+  const legacySession = { 'X-Booth-Shift': 'retired-session' };
+  await action('login', { role: 'employee', employeeId: 'legacy', pin: '0621' }, { status: 403 });
+  await action('roster', {}, { status: 401 });
+  await action('roster', {}, { headers: admin, status: 404 });
+  await action('employee-pin', { id: 'legacy' }, { headers: admin, status: 404 });
+  await action('employee', {}, { headers: admin, status: 404 });
   const operations = await action('operations', {}, { headers: admin });
-  assert.deepEqual(Object.keys(operations.employees.find(({ id }) => id === worker.id)), ['id', 'name', 'phone', 'active']);
-  const savedWorker = JSON.parse(readFileSync(stateFile, 'utf8')).employees.find(({ id }) => id === worker.id);
-  assert.equal(savedWorker.pin, undefined);
-  assert.equal(Buffer.from(savedWorker.sealedPin, 'base64').length, 32);
-  await action('bank', { bank: 'Demo', account: '1234567890', holder: 'MYFCAM' }, { headers: employee, status: 403 });
+  assert.equal(Object.hasOwn(operations, 'employees'), false);
+  await action('bank', { bank: 'Demo', account: '1234567890', holder: 'MYFCAM' }, { headers: legacySession, status: 401 });
   const [machine] = operations.machines;
   await action('checkout', { packageId: 'classic' }, { status: 401 });
-  await action('issue-machine-access', { id: machine.id }, { headers: employee, status: 403 });
+  await action('issue-machine-access', { id: machine.id }, { headers: legacySession, status: 401 });
   await action('pair', { code: machine.pairCode }, { status: 422 });
   const former = await action('issue-machine-access', { id: machine.id }, { headers: admin });
   const { accessToken } = await action('issue-machine-access', { id: machine.id }, { headers: admin });
@@ -103,10 +102,10 @@ test('preview charges the selected plan, resumes shots, gates photos and invalid
   const partial = await action('simulate-payment', { paymentToken, amount: 50000 });
   assert.equal(partial.status, 'short');
   await action('simulate-payment', { paymentToken, amount: 30000 }, { status: 409 });
-  const paid = await action('cash-remainder', { id: order.id }, { headers: employee });
+  const paid = await action('cash-remainder', { id: order.id }, { headers: admin });
   assert.equal(paid.status, 'authorized');
   assert.equal(paid.received, 80000);
-  await action('cash-remainder', { id: order.id }, { headers: employee, status: 409 });
+  await action('cash-remainder', { id: order.id }, { headers: admin, status: 409 });
   await action('choose-frame', { id: order.id, frameKey: 'news' }, { headers: device });
   await action('record-shot', { id: order.id, index: 1, dataUrl: samplePng }, { headers: device, status: 409 });
   for (let index = 0; index < 6; index += 1) {
@@ -115,23 +114,36 @@ test('preview charges the selected plan, resumes shots, gates photos and invalid
   const state = await action('machine-state', {}, { headers: device });
   assert.equal(state.order.status, 'review');
   assert.equal(state.order.photos.length, 6);
-  const raw = await action('staff-share', { id: order.id }, { headers: employee });
+  const raw = await action('share-order', { id: order.id }, { headers: admin });
   const shareId = raw.shareUrl.split('/').at(-1);
   const shareData = origin + '/__booth/share-data/' + shareId;
   assert.equal((await (await fetch(shareData)).json()).length, 6);
-  const merged = await action('share', { id: order.id, dataUrl: samplePng }, { headers: device });
+  const printFile = await sharp({ create: { width: 600, height: 1800, channels: 3, background: '#1e654b' } }).png().toBuffer();
+  const printData = 'data:image/png;base64,' + printFile.toString('base64');
+  const merged = await action('share', { id: order.id, dataUrl: printData }, { headers: device });
   assert.equal(merged.shareUrl, raw.shareUrl);
-  assert.equal((await (await fetch(shareData)).json()).length, 1);
-  await action('finish', { id: order.id, dataUrl: samplePng }, { headers: device });
+  const mergedUrls = await (await fetch(shareData)).json();
+  assert.equal(mergedUrls.length, 1);
+  const guestImage = await fetch(origin + mergedUrls[0] + '?format=png');
+  assert.equal(guestImage.headers.get('Content-Type'), 'image/png');
+  assert.equal((await sharp(Buffer.from(await guestImage.arrayBuffer())).metadata()).height, 1800);
+  await action('finish', { id: order.id, dataUrl: printData }, { headers: device });
   assert.equal((await fetch(shareData)).status, 410);
   assert.equal((await action('machine-state', {}, { headers: device })).order, null);
-  const cash = await action('cash-open', { machineId: state.machine.id, packageId: 'classic' }, { headers: employee });
+  const gallery = await action('listSavedPhotos', { page: 1 }, { headers: admin });
+  const saved = gallery.photos[0];
+  const master = readFileSync(path.join(directory, 'media', saved.filename));
+  assert.equal(master.subarray(12, 16).toString(), 'VP8L');
+  for (const format of ['png', 'jpeg']) {
+    const url = origin + saved.url + '?format=' + format;
+    assert.equal((await fetch(url)).status, 401);
+    const exported = await fetch(url, { headers: admin });
+    assert.equal(exported.headers.get('Content-Type'), 'image/' + format);
+    const metadata = await sharp(Buffer.from(await exported.arrayBuffer())).metadata();
+    assert.deepEqual([metadata.width, metadata.height, metadata.format], [600, 1800, format]);
+  }
+  const cash = await action('cash-open', { machineId: state.machine.id, packageId: 'classic' }, { headers: admin });
   assert.equal(cash.status, 'authorized');
   await action('choose-frame', { id: cash.id, frameKey: 'news' }, { headers: device, status: 404 });
-  const edit = { ...worker, phone: '0900000000', pin: '' };
-  await action('employee', edit, { headers: admin });
-  assert.equal((await action('employee-pin', pinRequest, { headers: admin })).pin, '0621');
-  await action('employee', { ...edit, pin: '0190' }, { headers: admin });
-  assert.equal((await action('employee-pin', pinRequest, { headers: admin })).pin, '0190');
-  await action('operations', {}, { headers: employee, status: 401 });
+  await action('operations', {}, { headers: legacySession, status: 401 });
 });

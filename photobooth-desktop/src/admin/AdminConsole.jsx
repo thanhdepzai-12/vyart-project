@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import FileUpload from '../../../../src/components/FileUpload';
 import SvgIcon from '../components/SvgIcon';
 import PinCodeInput from '../components/PinCodeInput';
 import { getRequiredPhotoCount } from '../utils/composer';
@@ -74,6 +75,17 @@ export default function AdminConsole({
   const [activeTab, setActiveTab] = useState(() => groups.some((group) => group.items.some((tab) => tab.id === initialTab)) ? initialTab : 'overview');
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [toast, setToast] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  useEffect(() => {
+    if (!confirmDialog) return undefined;
+    function onKeyDown(event) {
+      if (event.key === 'Escape' && !confirmBusy) setConfirmDialog(null);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmDialog, confirmBusy]);
 
   // Frames tab state
   const [frameFilter, setFrameFilter] = useState('all'); // all | web | custom
@@ -91,6 +103,23 @@ export default function AdminConsole({
   const [galleryError, setGalleryError] = useState('');
   const galleryRequest = useRef(0);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
+  const [exportingPhoto, setExportingPhoto] = useState(null);
+  const [fullPhotoUrl, setFullPhotoUrl] = useState('');
+  useEffect(() => {
+    if (!lightboxPhoto || !window.boothApi.previewSavedPhoto) return undefined;
+    let active = true;
+    let url;
+    window.boothApi.previewSavedPhoto(lightboxPhoto.id).then((value) => {
+      url = value;
+      if (active) setFullPhotoUrl(url);
+      else URL.revokeObjectURL(url);
+    }).catch(() => {});
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+      setFullPhotoUrl('');
+    };
+  }, [lightboxPhoto]);
 
   // Settings tab state
   const [shopName, setShopName] = useState(config?.branding?.shopName || 'MYFCam Photo Booth');
@@ -199,13 +228,25 @@ export default function AdminConsole({
     }
   }
 
-  async function handleDeleteCustom(frame) {
-    if (!window.confirm(`Xóa vĩnh viễn khung riêng "${frame.name}"?`)) return;
-    const res = await window.boothApi.deleteCustomFrame(frame.id);
-    if (res?.ok) {
-      onDataUpdated({ frames: res.frames });
-      showToast('Đã xóa khung riêng.');
-    }
+  function handleDeleteCustom(frame) {
+    setConfirmDialog({
+      title: 'Xóa khung riêng',
+      question: `Xóa vĩnh viễn khung riêng "${frame.name}"?`,
+      note: 'Thao tác này không thể hoàn tác.',
+      icon: 'trash',
+      confirmLabel: 'Xác nhận xóa',
+      pendingLabel: 'Đang xóa…',
+      danger: true,
+      action: async () => {
+        const res = await window.boothApi.deleteCustomFrame(frame.id);
+        if (res?.ok) {
+          onDataUpdated({ frames: res.frames });
+          showToast('Đã xóa khung riêng.');
+          return true;
+        }
+        return false;
+      },
+    });
   }
 
   async function handleAddLocalCategory(e) {
@@ -231,23 +272,39 @@ export default function AdminConsole({
     }
   }
 
-  async function handleDeletePhoto(photo) {
-    if (!window.confirm(`Xóa ảnh ${photo.filename} khỏi kho ảnh riêng?`)) return;
-    try {
-      await window.boothApi.deleteSavedPhoto({ id: photo.id });
-      if (lightboxPhoto?.id === photo.id) setLightboxPhoto(null);
-      await loadGallery();
-      showToast('Đã xóa ảnh khỏi kho riêng.');
-    } catch (err) {
-      showToast(err?.message || 'Không thể xóa ảnh.', 'error');
-    }
+  function handleDeletePhoto(photo) {
+    setConfirmDialog({
+      title: 'Xóa ảnh khỏi kho riêng',
+      question: `Xóa ảnh ${photo.filename} khỏi kho ảnh riêng?`,
+      note: 'Thao tác này xóa vĩnh viễn ảnh và không thể khôi phục.',
+      icon: 'trash',
+      confirmLabel: 'Xác nhận xóa',
+      pendingLabel: 'Đang xóa…',
+      danger: true,
+      action: async () => {
+        try {
+          await window.boothApi.deleteSavedPhoto({ id: photo.id });
+          if (lightboxPhoto?.id === photo.id) setLightboxPhoto(null);
+          await loadGallery();
+          showToast('Đã xóa ảnh khỏi kho riêng.');
+          return true;
+        } catch (err) {
+          showToast(err?.message || 'Không thể xóa ảnh.', 'error');
+          return false;
+        }
+      },
+    });
   }
 
-  async function handleDownloadPhoto(photo) {
+  async function handleDownloadPhoto(photo, format) {
+    if (exportingPhoto) return;
+    setExportingPhoto(photo.id);
     try {
-      await window.boothApi.downloadSavedPhoto(photo.id);
+      await window.boothApi.downloadSavedPhoto(photo.id, format);
     } catch (err) {
       showToast(err?.message || 'Không thể mở liên kết tải ảnh.', 'error');
+    } finally {
+      setExportingPhoto(null);
     }
   }
 
@@ -284,8 +341,7 @@ export default function AdminConsole({
     }
   }
 
-  async function handleUploadLogo(e) {
-    const file = e.target.files?.[0];
+  async function handleUploadLogo(file) {
     if (!file) return;
     try {
       const logoDataUrl = await readFileAsDataUrl(file);
@@ -373,12 +429,24 @@ export default function AdminConsole({
     }
   }
 
-  async function handleClearLicense() {
-    if (!window.confirm('Bạn muốn gỡ mã bản quyền khỏi thiết bị này?')) return;
-    const res = await window.boothApi.clearLicense();
-    if (res?.ok) {
-      onLicenseCleared(res.license);
-    }
+  function handleClearLicense() {
+    setConfirmDialog({
+      title: 'Gỡ mã bản quyền',
+      question: 'Bạn muốn gỡ mã bản quyền khỏi thiết bị này?',
+      note: 'Thiết bị sẽ cần kích hoạt lại bằng mã bản quyền hợp lệ để tiếp tục sử dụng.',
+      icon: 'key',
+      confirmLabel: 'Xác nhận gỡ',
+      pendingLabel: 'Đang gỡ…',
+      danger: true,
+      action: async () => {
+        const res = await window.boothApi.clearLicense();
+        if (res?.ok) {
+          onLicenseCleared(res.license);
+          return true;
+        }
+        return false;
+      },
+    });
   }
 
   const webCount = frames.filter((f) => f.source === 'web').length;
@@ -807,7 +875,11 @@ export default function AdminConsole({
                       >
                         <SvgIcon name="eye" size={14} /> Xem
                       </button>
-                      <button type="button" className="dash-button secondary" onClick={() => handleDownloadPhoto(photo)}>Tải</button>
+                      <button type="button" className="dash-button secondary" disabled={Boolean(exportingPhoto)}
+                        onClick={() => handleDownloadPhoto(photo, 'png')}>Tải PNG</button>
+                      <button type="button" className="dash-button secondary" disabled={Boolean(exportingPhoto)}
+                        onClick={() => handleDownloadPhoto(photo, 'jpeg')}>Tải JPEG</button>
+                      {exportingPhoto === photo.id && <span role="status">Đang chuẩn bị ảnh…</span>}
                       <button
                         type="button"
                         className="dash-button danger"
@@ -974,10 +1046,9 @@ export default function AdminConsole({
                     <p className="dash-muted">Chưa tải logo riêng (đang dùng tên cửa hàng dạng chữ).</p>
                   )}
                 </div>
-                <label className="dash-button secondary dash-upload-label">
-                  <SvgIcon name="upload" size={15} /> Chọn tệp logo (PNG/JPG)
-                  <input type="file" accept="image/*" onChange={handleUploadLogo} hidden />
-                </label>
+                <FileUpload label="Ảnh logo" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                  formats="JPG, PNG hoặc WebP" limitMb={12} allowRemove={false}
+                  icon={<SvgIcon name="upload" size={16} />} onSelect={handleUploadLogo} />
               </div>
 
               {/* Kiosk auto-reset */}
@@ -1193,7 +1264,67 @@ export default function AdminConsole({
               </button>
             </div>
             <div className="dash-lightbox-body">
-              <img src={lightboxPhoto.assetUrl} alt={lightboxPhoto.filename} />
+              <img src={fullPhotoUrl || lightboxPhoto.assetUrl} alt={lightboxPhoto.filename} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {confirmDialog && (
+        <div
+          className="dash-dialog-backdrop"
+          onClick={() => {
+            if (!confirmBusy) setConfirmDialog(null);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dash-confirm-modal-title"
+        >
+          <div className="dash-dialog dash-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="dash-dialog-head">
+              <h3 id="dash-confirm-modal-title">{confirmDialog.title}</h3>
+              <button
+                type="button"
+                className="dash-button secondary"
+                disabled={confirmBusy}
+                onClick={() => setConfirmDialog(null)}
+              >
+                <SvgIcon name="x" size={16} /> Đóng
+              </button>
+            </div>
+            <div className="dash-confirm-modal-body">
+              <div className={`dash-confirm-modal-symbol${confirmDialog.danger ? ' is-danger' : ''}`}>
+                <SvgIcon name={confirmDialog.icon || 'alert'} size={22} />
+              </div>
+              <h4>{confirmDialog.question}</h4>
+              {confirmDialog.note && <p>{confirmDialog.note}</p>}
+              <div className="dash-dialog-foot dash-confirm-modal-foot">
+                <button
+                  type="button"
+                  className="dash-button secondary"
+                  disabled={confirmBusy}
+                  onClick={() => setConfirmDialog(null)}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  className={`dash-button ${confirmDialog.danger ? 'danger' : 'primary'}`}
+                  disabled={confirmBusy}
+                  onClick={async () => {
+                    if (confirmBusy) return;
+                    setConfirmBusy(true);
+                    try {
+                      if ((await confirmDialog.action()) !== false) setConfirmDialog(null);
+                    } finally {
+                      setConfirmBusy(false);
+                    }
+                  }}
+                >
+                  {confirmBusy ? confirmDialog.pendingLabel || 'Đang xử lý…' : confirmDialog.confirmLabel || 'Xác nhận'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

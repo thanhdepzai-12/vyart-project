@@ -10,14 +10,12 @@ use App\Models\SoftwarePlan;
 use App\Models\SoftwareProduct;
 use App\Models\SoftwarePurchase;
 use App\Models\User;
-use App\Services\Rentals\RentalService;
 use Database\Seeders\AdminDashboardSeeder;
 use Database\Seeders\PhotoBoothDesktopSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class CommerceTest extends TestCase
@@ -183,52 +181,16 @@ class CommerceTest extends TestCase
         $this->assertDatabaseCount('inventory_movements', 2);
     }
 
-    public function test_rental_revenue_is_recorded_separately_from_the_deposit(): void
+    public function test_serial_tracked_units_can_be_sold_and_old_rental_routes_are_removed(): void
     {
         $customer = User::factory()->create();
         $admin = User::factory()->create(['role' => UserRole::Admin]);
-        $product = Product::factory()->create(['rental_price' => 500000, 'rental_deposit' => 1000000]);
-        $this->actingAs($admin)->postJson('/api/v1/admin/products/'.$product->id.'/units', ['serial' => 'CAM-PAY-01'])->assertCreated();
-        $id = app(RentalService::class)->book($customer->id, [
-            'product_id' => $product->id, 'starts_at' => now()->addDay()->toISOString(), 'ends_at' => now()->addDays(2)->subMinutes(2)->toISOString(),
-        ])->id;
-        $path = '/api/v1/admin/rentals/'.$id;
-        $this->actingAs($customer)->postJson($path.'/payment')->assertForbidden();
-        $this->actingAs($admin)->patchJson($path.'/status', ['status' => 'confirmed'])->assertOk();
-        $this->patchJson($path.'/status', ['status' => 'ready_for_pickup'])->assertOk();
-        $this->patchJson($path.'/status', ['status' => 'renting', 'deposit_received' => 1000000])->assertOk();
-        $this->postJson($path.'/payment')->assertOk();
-        $this->getJson('/api/v1/admin/dashboard/overview')->assertOk()
-            ->assertJsonPath('data.revenue.rental_revenue', 500000)
-            ->assertJsonPath('data.revenue.refundable_deposits_held', 1000000);
-    }
+        $product = Product::factory()->create(['sale_price' => 5000000, 'rental_price' => 500000]);
+        $this->actingAs($admin)->postJson('/api/v1/admin/products/'.$product->id.'/units', ['serial' => 'CAM-01'])->assertCreated();
 
-    public function test_rental_blocks_overlapping_reservations_and_sale_of_the_same_unit(): void
-    {
-        $customer = User::factory()->create();
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
-        $product = Product::factory()->create(['rental_price' => 500000, 'rental_deposit' => 1000000]);
-        $units = '/api/v1/admin/products/'.$product->id.'/units';
-        $this->actingAs($admin)->postJson($units, ['serial' => 'CAM-01'])->assertCreated();
-        $duration = [
-            'product_id' => $product->id, 'starts_at' => now()->addDays(2)->toISOString(), 'ends_at' => now()->addDays(3)->subMinute()->toISOString(),
-        ];
-        $this->actingAs($customer)->getJson('/api/v1/rentals/availability?'.http_build_query($duration))->assertNotFound();
-        $this->postJson('/api/v1/rentals', $duration)->assertStatus(405);
-        $this->assertDatabaseCount('rental_orders', 0);
-
-        $rentals = app(RentalService::class);
-        $quote = $rentals->quote($duration);
-        $this->assertSame(1, $quote['available']);
-        $this->assertSame(1000000, $quote['deposit_amount']);
-        $id = $rentals->book($customer->id, $duration)->id;
-        $this->assertThrows(fn () => $rentals->book($customer->id, $duration), ValidationException::class);
-        $this->getJson('/api/v1/rentals')->assertOk()->assertJsonPath('data.0.id', $id);
-        $this->postJson('/api/v1/orders', $this->orderPayload($product), ['Idempotency-Key' => (string) Str::uuid()])->assertUnprocessable();
-        $this->assertDatabaseCount('orders', 0);
-        $this->postJson('/api/v1/rentals/'.$id.'/cancel')->assertOk();
+        $this->actingAs($customer)->getJson('/api/v1/rentals')->assertNotFound();
         $this->postJson('/api/v1/orders', $this->orderPayload($product), ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
-        $this->assertThrows(fn () => $rentals->book($customer->id, $duration), ValidationException::class);
+        $this->assertDatabaseHas('inventory_units', ['product_id' => $product->id, 'serial' => 'CAM-01', 'status' => 'sale_reserved']);
     }
 
     public function test_software_access_requires_confirmed_payment_and_revocation_blocks_devices_and_downloads(): void

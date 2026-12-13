@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import FileUpload from '../../../../src/components/FileUpload';
 import SvgIcon from '../components/SvgIcon';
 import FrameEditorCanvas, { buildDefaultSlots } from './FrameEditorCanvas';
 import { inspectPngTransparency, normalizeLayoutConfig } from '../utils/composer';
@@ -24,6 +25,9 @@ export default function CustomFrameModal({ editingFrame, localCategories, onClos
   const [pngDataUrl, setPngDataUrl] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(editingFrame?.frame_url || '');
   const [transparencyWarning, setTransparencyWarning] = useState(false);
+  const [readingFrame, setReadingFrame] = useState(false);
+  const pendingFrame = useRef(null);
+  const previousFrame = useRef(null);
 
   const [layoutConfig, setLayoutConfig] = useState(() => {
     if (editingFrame?.layout_config) {
@@ -43,24 +47,30 @@ export default function CustomFrameModal({ editingFrame, localCategories, onClos
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.includes('png') && !file.name.toLowerCase().endsWith('.png')) {
-      setError('Vui lòng chọn tệp khung định dạng PNG (có nền trong suốt tại các ô ảnh).');
+  async function handleFileChange(file) {
+    pendingFrame.current = file;
+    setReadingFrame(Boolean(file));
+    setError('');
+    setPngDataUrl(null);
+    if (!file) {
+      if (previousFrame.current) {
+        setPreviewUrl(previousFrame.current.url);
+        setLayoutConfig(previousFrame.current.layout);
+        setTransparencyWarning(false);
+        previousFrame.current = null;
+      }
       return;
     }
-    setError('');
+    previousFrame.current ??= { url: previewUrl, layout: layoutConfig };
     try {
       const dataUrl = await readFileAsDataUrl(file);
       const info = await inspectPngTransparency(dataUrl);
+      if (pendingFrame.current !== file) return;
       setPngDataUrl(dataUrl);
       setPreviewUrl(dataUrl);
       setTransparencyWarning(!info.hasTransparency);
 
-      if (!name.trim()) {
-        setName(file.name.replace(/\.png$/i, '').replace(/[_-]+/g, ' '));
-      }
+      setName((current) => current.trim() ? current : file.name.replace(/\.png$/i, '').replace(/[_-]+/g, ' '));
 
       // If new frame or dimensions changed, update canvas size & default slots nicely
       setLayoutConfig((prev) => {
@@ -77,12 +87,15 @@ export default function CustomFrameModal({ editingFrame, localCategories, onClos
         };
       });
     } catch (err) {
-      setError(err?.message || 'Không thể phân tích tệp PNG.');
+      if (pendingFrame.current === file) setError(err?.message || 'Không thể phân tích tệp PNG.');
+    } finally {
+      if (pendingFrame.current === file) setReadingFrame(false);
     }
   }
 
   async function handleSave(e) {
     e.preventDefault();
+    if (readingFrame) return;
     if (!name.trim()) {
       setError('Vui lòng nhập tên khung ảnh.');
       return;
@@ -158,10 +171,10 @@ export default function CustomFrameModal({ editingFrame, localCategories, onClos
               </select>
             </label>
 
-            <label className="dash-field">
-              <span>Tệp khung PNG {isEdit ? '(Để trống nếu giữ nguyên)' : '*'}</span>
-              <input type="file" accept="image/png" onChange={handleFileChange} />
-            </label>
+            <FileUpload label={isEdit ? 'Tệp khung PNG (không bắt buộc)' : 'Tệp khung PNG'}
+              accept="image/png,.png" formats="PNG trong suốt" limitMb={12}
+              disabled={busy} required={!isEdit} icon={<SvgIcon name="upload" size={16} />}
+              onSelect={handleFileChange} />
           </div>
 
           <div className="dash-form-row dash-form-row-2">
@@ -202,7 +215,7 @@ export default function CustomFrameModal({ editingFrame, localCategories, onClos
             <button type="button" className="dash-button secondary" onClick={onClose}>
               Hủy
             </button>
-            <button type="submit" className="dash-button primary" disabled={busy}>
+            <button type="submit" className="dash-button primary" disabled={busy || readingFrame}>
               <SvgIcon name="check" size={16} />{' '}
               {busy ? 'Đang lưu khung...' : isEdit ? 'Lưu thay đổi' : 'Lưu khung vào máy'}
             </button>
