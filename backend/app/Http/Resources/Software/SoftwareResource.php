@@ -27,8 +27,13 @@ class SoftwareResource extends JsonResource
             $this->resource instanceof SoftwarePlan => [
                 'name' => $this->name, 'description' => $this->description, 'kind' => $this->kind,
                 'price' => $this->price, 'duration_days' => $this->duration_days,
-                'device_limit' => $this->device_limit, 'features' => $this->features ?? [],
+                'features' => array_values(array_filter(
+                    $this->features ?? [],
+                    static fn (mixed $feature): bool => is_string($feature)
+                        && ! preg_match('/^(?:Kích hoạt(?:\s+tối đa)?|tối đa)\s+\d+\s+thiết bị[.!]?$/iu', trim($feature)),
+                )),
                 'is_active' => $this->is_active,
+                'allow_photo_storage' => (bool) ($this->allow_photo_storage ?? true),
             ],
             $this->resource instanceof SoftwareRelease => [
                 'version' => $this->version, 'platform' => $this->platform, 'notes' => $this->notes,
@@ -51,8 +56,9 @@ class SoftwareResource extends JsonResource
                 'user_name' => $this->relationLoaded('user') ? $this->user?->name : null,
                 'user_email' => $this->relationLoaded('user') ? $this->user?->email : null,
                 'active' => $this->active(), 'key_issued' => $this->key_hash !== null,
+                'allow_photo_storage' => (bool) ($this->plan->allow_photo_storage ?? true),
                 'activated_at' => $this->activated_at?->toISOString(), 'expires_at' => $this->expires_at?->toISOString(),
-                'revoked_at' => $this->revoked_at?->toISOString(), 'device_limit' => $this->device_limit,
+                'revoked_at' => $this->revoked_at?->toISOString(),
             ],
         };
     }

@@ -17,14 +17,14 @@ class DesktopPhotoShareController
     public function show(Request $request, int $id): Response
     {
         $photo = $this->photos->shared($id, DesktopPhotoRequest::allowsLocalGallery($request));
-        $filename = basename($photo->object_key);
+        $filename = pathinfo($photo->object_key, PATHINFO_FILENAME).'.png';
         $expires = Carbon::createFromTimestamp((int) $request->query('expires'));
         $parameters = ['id' => $id];
 
         return response()->view('photobooth.desktop-share', [
             'filename' => $filename,
-            'imageUrl' => URL::temporarySignedRoute('desktop.photos.share.image', $expires, $parameters, absolute: false),
-            'downloadUrl' => URL::temporarySignedRoute('desktop.photos.share.image', $expires, $parameters + ['download' => 1], absolute: false),
+            'imageUrl' => URL::temporarySignedRoute('desktop.photos.share.image', $expires, $parameters + ['format' => 'png'], absolute: false),
+            'downloadUrl' => URL::temporarySignedRoute('desktop.photos.share.image', $expires, $parameters + ['download' => 1, 'format' => 'png'], absolute: false),
         ], headers: [
             'Cache-Control' => 'private, no-store',
             'Referrer-Policy' => 'no-referrer',
@@ -33,12 +33,25 @@ class DesktopPhotoShareController
         ]);
     }
 
-    public function image(Request $request, int $id): StreamedResponse
+    public function image(Request $request, int $id): StreamedResponse|Response
     {
         $photo = $this->photos->shared($id, DesktopPhotoRequest::allowsLocalGallery($request));
         $filename = basename($photo->object_key);
-        $stream = $this->photos->openShared($photo);
         $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+        $format = $request->query('format');
+        if (is_string($format) || str_ends_with($filename, '.webp')) {
+            $format ??= 'png';
+            $bytes = $this->photos->exportShared($photo, $format);
+            $filename = pathinfo($filename, PATHINFO_FILENAME).'.'.($format === 'jpeg' ? 'jpg' : 'png');
+
+            return response($bytes, headers: [
+                'Content-Type' => 'image/'.$format,
+                'Content-Disposition' => $disposition.'; filename="'.$filename.'"',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+        $stream = $this->photos->openShared($photo);
 
         return response()->stream(function () use ($stream): void {
             try {

@@ -25,9 +25,10 @@ class SoftwareController
             ->additional(['success' => true, 'message' => 'Success']);
     }
 
-    public function adminIndex(): AnonymousResourceCollection
+    public function adminIndex(IndexSoftwareRequest $request): AnonymousResourceCollection
     {
-        return SoftwareResource::collection($this->software->index(true))->additional(['success' => true, 'message' => 'Success']);
+        return SoftwareResource::collection($this->software->index(true, $request->validated('slug')))
+            ->additional(['success' => true, 'message' => 'Success']);
     }
 
     public function store(SaveSoftwareRequest $request): SoftwareResource
@@ -42,9 +43,15 @@ class SoftwareController
             ->additional(['success' => true, 'message' => 'Đã lưu phần mềm.']);
     }
 
+    public function createAccessKeyPlan(SavePlanRequest $request): SoftwareResource
+    {
+        return SoftwareResource::make($this->software->createAccessKeyPlan($request->validated()))
+            ->additional(['success' => true, 'message' => 'Đã tạo gói Access Key.']);
+    }
+
     public function plan(SavePlanRequest $request, int $id): SoftwareResource
     {
-        return SoftwareResource::make($this->software->plan($id, $request->validated()))
+        return SoftwareResource::make($this->software->plan($id, $request->validated(), create: $request->isMethod('POST')))
             ->additional(['success' => true, 'message' => 'Đã lưu gói.']);
     }
 

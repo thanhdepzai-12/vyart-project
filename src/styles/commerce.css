@@ -242,13 +242,6 @@
   gap: 22px;
 }
 
-.mfc-sw-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-  align-items: start;
-}
-
 .mfc-sw-card {
   background: var(--dash-raised);
   border: 1px solid var(--dash-border);
@@ -339,68 +332,6 @@
   box-shadow: 0 0 0 3px rgba(216, 224, 220, 0.14);
 }
 
-.dash-upload.mfc-installer-dropzone {
-  min-height: 156px;
-  gap: 5px;
-  padding: 20px 14px;
-  border: 1px solid var(--dash-border);
-  background: var(--dash-surface);
-  text-align: center;
-}
-
-.dash-upload.mfc-installer-dropzone > .mfc-installer-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  margin-bottom: 7px;
-  border: 1px solid var(--dash-border);
-  border-radius: 11px;
-  background: var(--dash-raised);
-  color: var(--dash-text);
-  font-size: 18px;
-}
-
-.dash-upload.mfc-installer-dropzone > strong {
-  max-width: 100%;
-  color: var(--dash-text);
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.mfc-installer-dropzone > small {
-  color: var(--dash-muted);
-  font-size: 11px;
-}
-
-.mfc-installer-dropzone:hover:where(:not(:has(input:disabled))),
-.mfc-installer-dropzone.is-dragging {
-  background: var(--dash-raised);
-  border-color: var(--dash-gold);
-}
-
-.mfc-installer-dropzone:has(input:focus-visible) {
-  outline: 2px solid var(--dash-gold);
-  outline-offset: 3px;
-}
-
-.mfc-installer-dropzone.has-error {
-  border-color: var(--danger-red);
-}
-
-.mfc-installer-dropzone:has(input:disabled) {
-  opacity: 0.65;
-  cursor: default;
-}
-
-.mfc-installer-dropzone input:disabled {
-  cursor: default;
-}
-
-.mfc-installer-error {
-  margin: 0;
-}
 
 .mfc-sw-check-group {
   display: flex;
@@ -529,10 +460,6 @@
     padding: 18px;
   }
 
-  .mfc-sw-columns {
-    grid-template-columns: 1fr;
-  }
-
   .mfc-sw-card {
     padding: 18px;
   }
@@ -589,12 +516,6 @@
   max-width: 1280px;
 }
 
-.mfc-sw-showcase + .mfc-sw-showcase {
-  margin-top: 76px;
-  padding-top: 64px;
-  border-top: 1px solid rgba(216, 224, 220, 0.08);
-}
-
 .mfc-sw-hero-head {
   text-align: center;
   max-width: 660px;
@@ -627,46 +548,6 @@
 }
 
 /* Segmented Billing Pill Toggle */
-.mfc-sw-billing-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 12px;
-  padding: 5px;
-  border-radius: 999px;
-  background: rgba(14, 29, 24, 0.78);
-  border: 1px solid rgba(216, 224, 220, 0.16);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
-}
-
-.mfc-sw-toggle-pill {
-  padding: 8px 20px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: rgba(216, 224, 220, 0.74);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.22s ease,
-    color 0.22s ease,
-    border-color 0.22s ease,
-    box-shadow 0.22s ease;
-}
-
-.mfc-sw-toggle-pill:hover {
-  color: #ffffff;
-}
-
-.mfc-sw-toggle-pill.is-active {
-  background: linear-gradient(135deg, #2d554a 0%, #1d322d 100%);
-  border-color: rgba(216, 224, 220, 0.34);
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 6px 18px rgba(0, 0, 0, 0.32);
-}
 
 /* 3-Column Rounded Glass Pricing Cards */
 .mfc-sw-pricing-grid {
@@ -738,38 +619,6 @@
 }
 
 /* Protruding metallic silver cap — hidden at rest, slides up smoothly on hover */
-.mfc-sw-recommended-cap {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% - 26px);
-  height: 64px;
-  padding-bottom: 24px;
-  border-radius: 26px 26px 0 0;
-  background: linear-gradient(180deg, #ffffff 0%, #d8e0dc 52%, #7c8d84 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #08120e;
-  user-select: none;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  transform: translateY(34px);
-  transition:
-    opacity 0.24s ease,
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mfc-sw-plan-card:hover .mfc-sw-recommended-cap,
-.mfc-sw-plan-card:focus-within .mfc-sw-recommended-cap {
-  opacity: 1;
-  transform: translateY(0);
-}
 
 .mfc-sw-plan-inner {
   position: relative;
@@ -995,6 +844,63 @@
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   overflow-wrap: anywhere;
+}
+
+.mfc-sw-key-dialog.modal {
+  width: min(660px, 100%);
+}
+
+.mfc-sw-key-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mfc-sw-key-dialog-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mfc-sw-key-dialog-desc a {
+  color: var(--accent-gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mfc-sw-key-dialog-box {
+  margin-top: 0;
+}
+
+.mfc-sw-key-dialog-box code {
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--accent-gold);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  user-select: all;
+}
+
+.mfc-sw-key-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+.mfc-sw-key-dialog-actions .btn {
+  padding-inline: 18px;
+}
+
+@media (max-width: 640px) {
+  .mfc-sw-key-dialog-actions {
+    flex-direction: column;
+  }
 }
 
 @media (max-width: 900px) {

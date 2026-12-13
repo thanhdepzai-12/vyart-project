@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\PhotoBooth;
 
+use App\Enums\UserRole;
 use App\Models\DesktopPhoto;
 use App\Models\SoftwareLicense;
 use App\Models\SoftwarePlan;
@@ -49,6 +50,10 @@ class DesktopPhotoTest extends TestCase
         $this->assertSame($owner->id, $saved->user_id);
         $this->assertStringStartsWith("desktop/photos/{$owner->id}/", $saved->object_key);
         Storage::disk('r2_desktop_photos')->assertExists($saved->object_key);
+        $this->assertStringEndsWith('.webp', $saved->object_key);
+        $stored = Storage::disk('r2_desktop_photos')->get($saved->object_key);
+        $this->assertSame('VP8L', substr($stored, 12, 4));
+        $this->assertSame(strlen($stored), $saved->file_size);
 
         $this->getJson(self::URL.'?date='.$saved->photo_date, $this->headers($key))
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
@@ -56,8 +61,13 @@ class DesktopPhotoTest extends TestCase
         $this->getJson(self::URL, $this->headers($otherKey))->assertOk()->assertJsonCount(1, 'data')->assertJsonMissing(['id' => $id]);
         $this->getJson(self::URL."/{$id}/download", $this->headers($otherKey))->assertNotFound();
         $this->deleteJson(self::URL."/{$id}", headers: $this->headers($otherKey))->assertNotFound();
-        $url = $this->getJson(self::URL."/{$id}/download", $this->headers($key))->assertOk()->json('data.url');
-        $this->assertStringContainsString('ResponseContentDisposition=attachment', $url);
+        foreach (['png', 'jpeg'] as $format) {
+            $url = $this->getJson(self::URL."/{$id}/download?format={$format}", $this->headers($key))->assertOk()->json('data.url');
+            $download = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/'.$format);
+            $this->assertStringStartsWith('attachment;', $download->headers->get('Content-Disposition'));
+            $image = getimagesizefromstring($download->getContent());
+            $this->assertSame([100, 100, 'image/'.$format], [$image[0], $image[1], $image['mime']]);
+        }
         $this->deleteJson(self::URL."/{$id}", headers: $this->headers($key))->assertNoContent();
         Storage::disk('r2_desktop_photos')->assertMissing($saved->object_key);
         $this->assertDatabaseCount('desktop_photos', 1);
@@ -103,7 +113,10 @@ class DesktopPhotoTest extends TestCase
         $imageUrl = html_entity_decode($matches[1]);
         $image = $this->get($imageUrl)->assertOk()->assertHeader('Content-Type', 'image/png');
         $photo = DesktopPhoto::query()->findOrFail($saved['id']);
-        $this->assertSame(Storage::disk('r2_desktop_photos')->get($photo->object_key), $image->streamedContent());
+        $master = imagecreatefromstring(Storage::disk('r2_desktop_photos')->get($photo->object_key));
+        $exported = imagecreatefromstring($image->getContent());
+        $this->assertSame([24, 24], [imagesx($exported), imagesy($exported)]);
+        $this->assertSame(imagecolorat($master, 12, 12), imagecolorat($exported, 12, 12));
 
         parse_str(parse_url($saved['share_url'], PHP_URL_QUERY), $pageQuery);
         parse_str(parse_url($imageUrl, PHP_URL_QUERY), $imageQuery);
@@ -117,7 +130,9 @@ class DesktopPhotoTest extends TestCase
     {
         $this->app->instance('env', 'local');
         $plan = $this->desktopPlan('photobooth-pro');
-        $trial = $plan->product->plans()->create(['name' => 'Trial', 'price' => 0, 'kind' => 'trial', 'duration_days' => 7]);
+        $trial = $plan->product->plans()->create([
+            'name' => 'Trial', 'price' => 0, 'kind' => 'trial', 'duration_days' => 7, 'allow_photo_storage' => false,
+        ]);
         [$owner, $key] = $this->license($trial);
         [, $otherKey] = $this->license($trial);
         $this->getJson(self::URL, $this->headers($key))->assertForbidden();
@@ -142,6 +157,71 @@ class DesktopPhotoTest extends TestCase
         Storage::disk('local')->assertMissing($path);
     }
 
+    public function test_per_plan_allow_photo_storage_and_plan_duration_control_cloud_desktop_gallery(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $paidPlan = $this->desktopPlan();
+
+        // Admin creates a 0đ plan with duration_days=0 (lifetime) and allow_photo_storage=true (default).
+        $freePlanId = $this->actingAs($admin, 'web')->postJson('/api/v1/admin/software/plans', [
+            'name' => 'Gói dùng thử demo',
+            'kind' => 'free',
+            'price' => 0,
+            'duration_days' => 0,
+            'is_active' => true,
+            'allow_photo_storage' => true,
+        ])->assertCreated()
+            ->assertJsonPath('data.duration_days', null)
+            ->assertJsonPath('data.allow_photo_storage', true)
+            ->json('data.id');
+        $freePlan = SoftwarePlan::query()->findOrFail($freePlanId);
+
+        [, $freeKey] = $this->license($freePlan);
+        [, $monthlyKey] = $this->license($paidPlan);
+        [, $unpaidPaidKey] = $this->license($paidPlan, false);
+
+        // Both active plans with allow_photo_storage=true can save & list photos; unpaid paid plan stays blocked.
+        $this->post(self::URL, [
+            'upload_id' => (string) Str::uuid(),
+            'photo' => UploadedFile::fake()->image('free-shot.png', 80, 80),
+        ], $this->headers($freeKey))->assertCreated();
+        $this->getJson(self::URL, $this->headers($freeKey))->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson(self::URL, $this->headers($monthlyKey))->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson(self::URL, $this->headers($unpaidPaidKey))->assertForbidden();
+
+        // Admin turns OFF photo storage on the free plan: cloud gallery immediately returns 403.
+        $this->actingAs($admin, 'web')->patchJson('/api/v1/admin/software/plans/'.$freePlan->id, [
+            'name' => $freePlan->name,
+            'kind' => 'free',
+            'price' => 0,
+            'duration_days' => 0,
+            'is_active' => true,
+            'allow_photo_storage' => false,
+        ])->assertOk()->assertJsonPath('data.allow_photo_storage', false);
+        $this->getJson(self::URL, $this->headers($freeKey))->assertForbidden();
+
+        // Re-enable photo storage on the 0-day (lifetime) free plan.
+        $this->actingAs($admin, 'web')->patchJson('/api/v1/admin/software/plans/'.$freePlan->id, [
+            'name' => $freePlan->name,
+            'kind' => 'free',
+            'price' => 0,
+            'duration_days' => 0,
+            'is_active' => true,
+            'allow_photo_storage' => true,
+        ])->assertOk()->assertJsonPath('data.allow_photo_storage', true);
+
+        // Travel past 30 days: 30-day monthly plan expires for BOTH access key & photo gallery;
+        // 0-day lifetime free plan stays active for BOTH access key & photo gallery.
+        $this->travel(31)->days();
+        $this->postJson('/api/v1/licenses/verify', ['key' => $monthlyKey, 'device' => 'activated-device'])
+            ->assertOk()->assertJsonPath('data.valid', false);
+        $this->getJson(self::URL, $this->headers($monthlyKey))->assertForbidden();
+
+        $this->postJson('/api/v1/licenses/verify', ['key' => $freeKey, 'device' => 'activated-device'])
+            ->assertOk()->assertJsonPath('data.valid', true);
+        $this->getJson(self::URL, $this->headers($freeKey))->assertOk()->assertJsonCount(1, 'data');
+    }
+
     private function desktopPlan(string $slug = 'myfcam-photobooth-desktop'): SoftwarePlan
     {
         return SoftwareProduct::query()->create(['name' => 'Photo Booth Desktop', 'slug' => $slug, 'is_active' => true])
@@ -158,7 +238,7 @@ class DesktopPhotoTest extends TestCase
         ]);
         $license = SoftwareLicense::query()->create([
             'user_id' => $user->id, 'software_plan_id' => $plan->id, 'key_hash' => hash('sha256', $key),
-            'device_limit' => 1, 'expires_at' => now()->addDays(30),
+            'device_limit' => 1, 'expires_at' => $plan->duration_days === null ? null : now()->addDays($plan->duration_days),
         ]);
         $this->postJson('/api/v1/licenses/verify', ['key' => $key, 'device' => 'activated-device'])->assertJsonPath('data.valid', true);
 

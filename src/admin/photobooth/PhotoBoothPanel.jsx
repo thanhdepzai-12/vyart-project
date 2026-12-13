@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Icon, Loader, Overlay } from '../../components/UI';
 import { ConfirmDelete, ImagePreview, PanelHeading, SearchField } from '../Shared';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
@@ -11,64 +11,36 @@ const SUBTABS = [
   { key: 'overview', label: 'Tổng quan & Thống kê', icon: 'chart-line' },
   { key: 'frames', label: 'Quản lý khung ảnh', icon: 'border-all' },
   { key: 'categories', label: 'Danh mục khung', icon: 'tags' },
-  { key: 'settings', label: 'Cài đặt Photo Booth', icon: 'sliders' },
+  { key: 'settings', label: 'Cài đặt buồng chụp', icon: 'sliders' },
 ];
 
-export default function PhotoBoothPanel({ initialTab = 'overview', initialFrameMode = null, editFrameId = null }) {
-  const navigate = useNavigate();
+export default function PhotoBoothPanel() {
+  const [params, setParams] = useSearchParams();
   const { toast } = useShop();
+  const tab = SUBTABS.find(({ key }) => key === params.get('tab'))?.key ?? 'overview';
+  const editingId = params.get('frameId');
+  const mode = params.get('mode');
+  const editingFrame = tab === 'frames' && mode === 'edit' && editingId;
+  const showFrameForm = tab === 'frames' && (mode === 'create' || editingFrame);
 
-  const [tab, setTab] = useState(initialTab);
-  const [frameMode, setFrameMode] = useState(initialFrameMode); // null | 'create' | 'edit'
-  const [editingId, setEditingId] = useState(editFrameId);
-
-  useEffect(() => {
-    setTab(initialTab);
-  }, [initialTab]);
-
-  useEffect(() => {
-    setFrameMode(initialFrameMode);
-    setEditingId(editFrameId);
-  }, [initialFrameMode, editFrameId]);
-
-  function openCreateFrame() {
-    setTab('frames');
-    setEditingId(null);
-    setFrameMode('create');
-    navigate('/admin/photobooth/frames/create');
-  }
-
-  function openEditFrame(id) {
-    setTab('frames');
-    setEditingId(id);
-    setFrameMode('edit');
-    navigate(`/admin/photobooth/frames/${id}/edit`);
-  }
-
-  function closeFrameForm() {
-    setFrameMode(null);
-    setEditingId(null);
-    navigate('/admin/photobooth/frames');
+  function openTab(nextTab, frameMode, frameId) {
+    const next = new URLSearchParams({ view: 'photobooth', tab: nextTab });
+    if (frameMode) next.set('mode', frameMode);
+    if (frameId != null) next.set('frameId', frameId);
+    setParams(next);
   }
 
   return (
-    <div className="pba-module">
+    <div className="pba-module pba-workspace">
       <div className="pba-subnav" role="tablist" aria-label="Phân hệ Photo Booth">
         {SUBTABS.map((item) => (
           <button
             key={item.key}
             type="button"
             role="tab"
-            aria-selected={tab === item.key && !frameMode}
+            aria-selected={tab === item.key}
             className={`pba-subtab ${tab === item.key ? 'active' : ''}`}
-            onClick={() => {
-              setFrameMode(null);
-              setEditingId(null);
-              setTab(item.key);
-              if (item.key === 'frames') navigate('/admin/photobooth/frames');
-              else if (item.key === 'categories') navigate('/admin/photobooth/categories');
-              else navigate('/admin?view=photobooth');
-            }}
+            onClick={() => openTab(item.key)}
           >
             <Icon name={item.icon} />
             <span>{item.label}</span>
@@ -76,16 +48,17 @@ export default function PhotoBoothPanel({ initialTab = 'overview', initialFrameM
         ))}
       </div>
 
-      {frameMode === 'create' || frameMode === 'edit' ? (
+      {showFrameForm ? (
         <FrameFormView
-          frameId={frameMode === 'edit' ? editingId : null}
-          onSaved={closeFrameForm}
-          onCancel={closeFrameForm}
+          key={editingFrame ? editingId : 'create'}
+          frameId={editingFrame ? editingId : null}
+          onSaved={() => openTab('frames')}
+          onCancel={() => openTab('frames')}
         />
       ) : tab === 'overview' ? (
-        <StatisticsTab onCreateFrame={openCreateFrame} />
+        <StatisticsTab onCreateFrame={() => openTab('frames', 'create')} />
       ) : tab === 'frames' ? (
-        <FramesTab onCreate={openCreateFrame} onEdit={openEditFrame} toast={toast} />
+        <FramesTab onCreate={() => openTab('frames', 'create')} onEdit={(id) => openTab('frames', 'edit', id)} toast={toast} />
       ) : tab === 'categories' ? (
         <CategoriesTab toast={toast} />
       ) : (
@@ -127,7 +100,7 @@ function StatisticsTab({ onCreateFrame }) {
     <div className="pba-stack">
       <div className="dash-panel">
         <PanelHeading
-          title="Thống kê Photo Booth Studio"
+          title="Thống kê buồng chụp"
           subtitle="Số liệu truy vấn trực tiếp từ MySQL. Quyền xem thống kê không truy cập ảnh cá nhân của khách hàng."
         >
           <select
@@ -342,7 +315,7 @@ function FramesTab({ onCreate, onEdit, toast }) {
     <div className="dash-panel">
       <PanelHeading
         title="Quản lý khung ảnh Photo Booth"
-        subtitle="Upload khung PNG mới, mở Frame Editor để cấu hình tọa độ ô ảnh và quản lý hiển thị."
+        subtitle="Tải lên khung PNG, chỉnh bố cục ô ảnh và quản lý hiển thị."
       >
         <button type="button" className="dash-button primary" onClick={onCreate}>
           <Icon name="plus" /> Thêm khung ảnh mới

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon, Loader } from '../../components/UI';
+import FileUpload from '../../components/FileUpload';
 import { useShop } from '../../state/ShopContext';
 import { photoboothService } from '../../services/photoboothService';
 import { inspectPngTransparency, normalizeLayoutConfig } from '../../photobooth/composer';
@@ -24,6 +25,9 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
   const [frameFile, setFrameFile] = useState(null);
   const [framePreviewUrl, setFramePreviewUrl] = useState('');
   const [transparencyWarning, setTransparencyWarning] = useState(false);
+  const [readingFrame, setReadingFrame] = useState(false);
+  const pendingFrame = useRef(null);
+  const previousFrame = useRef(null);
 
   const [layoutConfig, setLayoutConfig] = useState(() => ({
     canvas: { width: 1200, height: 3600 },
@@ -82,21 +86,28 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
     };
   }, [framePreviewUrl]);
 
-  async function handleFrameFileChange(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.type !== 'image/png') {
-      toast('Khung ảnh bắt buộc phải là định dạng PNG trong suốt.', 'error');
+  async function handleFrameFileChange(file) {
+    pendingFrame.current = file;
+    setFrameFile(file);
+    setReadingFrame(Boolean(file));
+    setFieldErrors((errors) => ({ ...errors, frame_file: undefined }));
+    if (!file) {
+      if (previousFrame.current) {
+        setFramePreviewUrl(previousFrame.current.url);
+        setLayoutConfig(previousFrame.current.layout);
+        previousFrame.current = null;
+      }
+      setTransparencyWarning(false);
       return;
     }
 
-    setFrameFile(file);
-    if (framePreviewUrl.startsWith('blob:')) URL.revokeObjectURL(framePreviewUrl);
+    previousFrame.current ??= { url: framePreviewUrl, layout: layoutConfig };
     const preview = URL.createObjectURL(file);
     setFramePreviewUrl(preview);
 
     try {
       const info = await inspectPngTransparency(file);
+      if (pendingFrame.current !== file) return;
       setTransparencyWarning(!info.hasTransparency);
       if (info.width && info.height) {
         setLayoutConfig((prev) => {
@@ -111,12 +122,15 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
         });
       }
     } catch {
-      setTransparencyWarning(false);
+      if (pendingFrame.current === file) setTransparencyWarning(false);
+    } finally {
+      if (pendingFrame.current === file) setReadingFrame(false);
     }
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (readingFrame) return;
     setFieldErrors({});
 
     if (!name.trim()) {
@@ -187,7 +201,7 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
           <div>
             <h2>{isEditing ? 'Chỉnh sửa khung ảnh' : 'Thêm khung ảnh mới'}</h2>
             <p>
-              Tải lên tệp PNG trong suốt và bố trí các ô ảnh trực tiếp trên Frame Editor trước khi
+              Tải lên tệp PNG trong suốt và bố trí các ô ảnh trong trình chỉnh sửa trước khi
               xuất bản.
             </p>
           </div>
@@ -195,7 +209,7 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
             <button type="button" className="dash-button secondary" onClick={onCancel}>
               <Icon name="arrow-left" /> Quay lại danh sách
             </button>
-            <button type="submit" className="dash-button primary" disabled={saving}>
+            <button type="submit" className="dash-button primary" disabled={saving || readingFrame}>
               <Icon name="floppy-disk" /> {saving ? 'Đang lưu...' : 'Lưu khung ảnh'}
             </button>
           </div>
@@ -258,14 +272,13 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
           </div>
 
           <div className="pbe-field pbe-field-span">
-            <label htmlFor="pb-frame-file">
-              Tệp khung PNG trong suốt {isEditing ? '(để trống nếu giữ khung cũ)' : '*'}
-            </label>
-            <input
-              id="pb-frame-file"
-              type="file"
-              accept="image/png"
-              onChange={handleFrameFileChange}
+            <FileUpload
+              label={isEditing ? 'Tệp khung PNG trong suốt (không bắt buộc)' : 'Tệp khung PNG trong suốt'}
+              accept="image/png,.png"
+              formats="PNG trong suốt"
+              disabled={saving}
+              required={!isEditing}
+              onSelect={handleFrameFileChange}
             />
             {fieldErrors.frame_file && (
               <small className="pbe-error-text">{fieldErrors.frame_file[0]}</small>
@@ -296,7 +309,7 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
       <div className="dash-panel">
         <div className="dash-panel-heading">
           <div>
-            <h2>Frame Editor — Thiết kế tọa độ ô ảnh</h2>
+            <h2>Bố trí ô ảnh</h2>
             <p>
               Kéo thả hoặc nhập tọa độ X, Y, rộng, cao và góc xoay cho từng ô ảnh. Tọa độ lưu theo
               độ phân giải gốc của khung PNG.

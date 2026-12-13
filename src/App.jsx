@@ -1,24 +1,193 @@
+import { Suspense, useEffect } from 'react';
+import { Link, Navigate, Outlet, parsePath, Route, Routes, useLocation } from 'react-router-dom';
+import Layout from './components/Layout';
+import { ErrorMessage, Loader } from './components/UI';
+import useDesktopInstaller from './hooks/useDesktopInstaller';
+import { useAuth } from './state/AuthContext';
+import { legacyRoutes, preloadRoute, routeComponents } from './routeModules';
+
+const {
+  '/': Home,
+  '/products': Products,
+  '/product-detail': ProductDetail,
+  '/login': Login,
+  '/checkout': Checkout,
+  '/checkout/payment': CheckoutPayment,
+  '/profile': Profile,
+  '/admin': Admin,
+  '/admin/photobooth': AdminPhotoBoothRoute,
+  '/about': About,
+  '/success': Success,
+  '/photobooth': PhotoBooth,
+  '/photobooth/studio': PhotoBoothStudio,
+  '/photobooth/result': PhotoBoothResult,
+  '/software': Software,
+  '/download': Download,
+  '/404': NotFound,
+} = routeComponents;
+const titles = {
+  '/': 'Máy ảnh, ống kính và phụ kiện',
+  '/products': 'Sản phẩm',
+  '/product-detail': 'Chi tiết sản phẩm',
+  '/photobooth': 'Buồng chụp ảnh',
+  '/photobooth/studio': 'Phòng chụp ảnh',
+  '/photobooth/result': 'Ảnh đã chụp',
+  '/login': 'Đăng nhập',
+  '/register': 'Đăng ký',
+  '/checkout': 'Thanh toán',
+  '/checkout/payment': 'Thanh toán chuyển khoản',
+  '/software': 'Phần mềm Photo Booth',
+  '/download': 'Tải ứng dụng',
+  '/profile': 'Hồ sơ',
+  '/admin': 'Quản trị',
+  '/admin/photobooth/frames': 'Quản trị buồng chụp',
+  '/admin/photobooth/frames/create': 'Thêm khung ảnh',
+  '/admin/photobooth/categories': 'Danh mục khung ảnh',
+  '/about': 'Giới thiệu VYART',
+  '/success': 'Đặt hàng thành công',
+};
+function LegacyRoute({ to }) {
+  const { search, hash } = useLocation();
+  const destination = parsePath(to);
+  if (!destination.search) return <Navigate replace to={`${to}${search}${hash}`} />;
+
+  const params = new URLSearchParams(search);
+  new URLSearchParams(destination.search).forEach((value, key) => params.set(key, value));
+  return <Navigate replace to={{ pathname: destination.pathname, search: params.toString(), hash }} />;
+}
+function DesktopDownloadRoute() {
+  return useDesktopInstaller() ? <Protected /> : <Navigate replace to="/software" />;
+}
+
+function Protected({ admin = false }) {
+  const { user, role, loading, error } = useAuth();
+  const location = useLocation();
+  if (loading) return <Loader text="Đang kiểm tra phiên đăng nhập…" />;
+  if (error) return <ErrorMessage error={error} />;
+  if (!user)
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (admin && role !== 'admin')
+    return (
+      <div className="empty-state" role="alert">
+        <h2>Bạn không có quyền truy cập trang quản trị.</h2>
+        <Link className="btn btn-gold" to="/">
+          Về trang chủ
+        </Link>
+      </div>
+    );
+  return <Outlet />;
+}
+function RouteEffects() {
+  const location = useLocation();
+  useEffect(() => {
+    function warmLink(event) {
+      const link = event.target instanceof Element && event.target.closest('a[href]');
+      if (!link || link.hasAttribute('download') || link.origin !== window.location.origin) return;
+      if (navigator.connection?.saveData || navigator.connection?.effectiveType?.endsWith('2g'))
+        return;
+      if (link.pathname === window.location.pathname && link.search === window.location.search)
+        return;
+      preloadRoute(link);
+    }
+    document.addEventListener('pointerover', warmLink, { passive: true });
+    document.addEventListener('focusin', warmLink);
+    return () => {
+      document.removeEventListener('pointerover', warmLink);
+      document.removeEventListener('focusin', warmLink);
+    };
+  }, []);
+  useEffect(() => {
+    const resolvedTitle =
+      (location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'photos'
+        ? 'Thư viện ảnh đã chụp'
+        : titles[location.pathname]) ||
+      (location.pathname.startsWith('/admin/photobooth/frames/')
+        ? 'Chỉnh sửa khung ảnh'
+        : 'Không tìm thấy trang');
+    document.title = `VYART | ${resolvedTitle}`;
+    if (!location.hash) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    let id;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    function scrollToAnchor() {
+      const anchor = document.getElementById(id);
+      anchor?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return Boolean(anchor);
+    }
+    if (scrollToAnchor()) return;
+    const observer = new MutationObserver(() => {
+      if (scrollToAnchor()) observer.disconnect();
+    });
+    observer.observe(document.getElementById('root') || document.body, {
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [location]);
+  return null;
+}
 export default function App() {
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: '#0b1410',
-        color: '#e8e8e8',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        padding: '24px',
-        textAlign: 'center',
-      }}
-    >
-      <section style={{ maxWidth: 560 }}>
-        <h1 style={{ margin: '0 0 12px', color: '#d4af37' }}>MYFCam — Laravel 13 + React Vite</h1>
-        <p style={{ margin: 0, color: '#8a9b91', lineHeight: 1.6 }}>
-          Khung khởi tạo cơ bản của dự án. Các thành viên tách nhánh từ <code>main</code> và phát
-          triển chức năng theo phân công.
-        </p>
-      </section>
-    </main>
+    <>
+      <RouteEffects />
+      <Suspense fallback={<Loader />}>
+        <Routes>
+          {Object.entries(legacyRoutes).map(([path, to]) => (
+            <Route key={path} path={path} element={<LegacyRoute to={to} />} />
+          ))}
+          <Route element={<Layout showFooter={false} />}>
+            <Route path="login" element={<Login />} />
+            <Route path="register" element={<Login />} />
+            <Route path="photobooth" element={<PhotoBooth />} />
+            <Route path="software" element={<Software />} />
+            <Route element={<Protected />}>
+              <Route path="profile" element={<Profile />} />
+            </Route>
+            <Route element={<DesktopDownloadRoute />}>
+              <Route path="download" element={<Download />} />
+            </Route>
+          </Route>
+          <Route element={<Layout showHeader={false} showFooter={false} />}>
+            <Route path="photobooth/studio" element={<PhotoBoothStudio />} />
+            <Route path="photobooth/result" element={<PhotoBoothResult />} />
+          </Route>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="products" element={<Products />} />
+            <Route path="product-detail" element={<ProductDetail />} />
+            <Route path="rentals" element={<Navigate to="/products" replace />} />
+            <Route path="about" element={<About />} />
+            <Route path="success" element={<Success />} />
+            <Route element={<Protected />}>
+              <Route path="checkout" element={<Checkout />} />
+              <Route path="checkout/payment" element={<CheckoutPayment />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Route>
+          <Route element={<Protected admin />}>
+            <Route path="admin" element={<Admin />} />
+            <Route path="admin/photobooth/frames" element={<AdminPhotoBoothRoute tab="frames" />} />
+            <Route
+              path="admin/photobooth/frames/create"
+              element={<AdminPhotoBoothRoute tab="frames" mode="create" />}
+            />
+            <Route
+              path="admin/photobooth/frames/:id/edit"
+              element={<AdminPhotoBoothRoute tab="frames" mode="edit" />}
+            />
+            <Route
+              path="admin/photobooth/categories"
+              element={<AdminPhotoBoothRoute tab="categories" />}
+            />
+          </Route>
+        </Routes>
+      </Suspense>
+    </>
   );
 }

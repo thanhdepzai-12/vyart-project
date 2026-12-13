@@ -1,18 +1,19 @@
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Field, Icon, Loader, ErrorMessage, Overlay } from '../../components/UI';
+import FileUpload from '../../components/FileUpload';
 import Pagination from '../../components/Pagination';
 import useApiResource from '../../hooks/useApiResource';
 import { apiRequest } from '../../services/apiClient';
 import { softwareKinds } from '../../pages/Software';
 import { useShop } from '../../state/ShopContext';
 import { currency, formatDate } from '../../utils/shop';
+import { ConfirmAction } from '../Shared';
 import {
   dashButton,
   dashPrimary,
   optionalNumber,
   Records,
-  useAccess,
   useAdminAction,
 } from './shared';
 
@@ -33,87 +34,15 @@ function parseFeatureLines(text) {
     .filter(Boolean);
 }
 
-function InstallerField({ disabled, selection, onSelection }) {
-  const id = useId();
-  const fileInput = useRef(null);
-  const [dragging, setDragging] = useState(false);
-
-  function select(input, files) {
-    const file = files[0];
-    if (!file) {
-      onSelection(null);
-      return;
-    }
-    let error;
-    if (files.length > 1) error = 'Chỉ chọn một tệp cài đặt cho mỗi bản phát hành.';
-    else if (!installerExtensions.some((extension) => file.name.toLowerCase().endsWith(extension)))
-      error = 'Chọn tệp ZIP, MSI, EXE, DMG hoặc DEB.';
-    else if (file.size > installerLimitMb * 1024 * 1024)
-      error = `Tệp cài đặt vượt quá ${installerLimitMb} MB.`;
-
-    if (error) input.value = '';
-    else if (input.files !== files) input.files = files;
-    onSelection(error ? { error } : { name: file.name });
-  }
-
-  return (
-    <div className="input-group">
-      <label htmlFor={id}>Tệp cài đặt</label>
-      <div
-        className={`dash-upload mfc-installer-dropzone${dragging ? ' is-dragging' : ''}${selection?.error ? ' has-error' : ''}`}
-        onDragOver={(event) => {
-          if (!event.dataTransfer.types.includes('Files')) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = disabled ? 'none' : 'copy';
-          setDragging(!disabled);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          if (!disabled && event.dataTransfer.files.length)
-            select(fileInput.current, event.dataTransfer.files);
-        }}
-      >
-        <span className="mfc-installer-icon">
-          <Icon name="cloud-arrow-up" />
-        </span>
-        <strong aria-live="polite">{selection?.name || 'Kéo thả tệp vào đây hoặc bấm để chọn'}</strong>
-        <small id={`${id}-hint`}>
-          {selection?.name && 'Bấm để chọn tệp khác · '}Tối đa {installerLimitMb} MB
-        </small>
-        <input
-          ref={fileInput}
-          id={id}
-          name="installer"
-          type="file"
-          title=""
-          accept={installerExtensions.join(',')}
-          required
-          disabled={disabled}
-          aria-invalid={selection?.error ? true : undefined}
-          aria-describedby={selection?.error ? `${id}-hint ${id}-error` : `${id}-hint`}
-          onChange={(event) => select(event.currentTarget, event.currentTarget.files)}
-        />
-      </div>
-      {selection?.error && (
-        <p className="dash-error-note mfc-installer-error" role="alert" id={`${id}-error`}>
-          {selection.error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 export default function LaravelSoftwarePanel() {
-  const can = useAccess();
   const [params, setParams] = useSearchParams();
   const tabs = [
-    ['products', 'Gói bán phần mềm', 'software.manage'],
-    ['downloads', 'Bộ cài ứng dụng', 'software.manage'],
-    ['purchases', 'Giao dịch phần mềm', 'payments.verify'],
-    ['licenses', 'Bản quyền & Mã vào app', 'software.manage'],
-  ].filter(([, , permission]) => can(permission));
+    ['products', 'Gói kích hoạt'],
+    ['downloads', 'Bộ cài phần mềm'],
+    ['purchases', 'Giao dịch mua gói'],
+    ['licenses', 'Mã kích hoạt đã cấp'],
+  ];
   const requested = params.get('tab');
   const selected = tabs.find(([key]) => key === requested)?.[0] ?? tabs[0]?.[0];
   return (
@@ -145,12 +74,8 @@ export default function LaravelSoftwarePanel() {
 }
 
 function SoftwareDownloadsAdmin() {
-  const [page, setPage] = useState(1);
-  const [softwareId, setSoftwareId] = useState('');
-  const resource = useApiResource(`/admin/software?page=${page}`, { keepPreviousData: true });
-  const softwareList = resource.data ?? [];
-  const primary = findPrimarySoftware(softwareList);
-  const software = softwareList.find((entry) => String(entry.id) === softwareId) ?? primary;
+  const resource = useApiResource(`/admin/software?slug=${PRIMARY_DESKTOP_SLUG}`, { keepPreviousData: true });
+  const software = resource.data?.find((entry) => entry.slug === PRIMARY_DESKTOP_SLUG);
 
   if (resource.loading && !software) return <Loader />;
   if (resource.error) return <ErrorMessage error={resource.error} />;
@@ -158,22 +83,7 @@ function SoftwareDownloadsAdmin() {
 
   return (
     <div className="dash-form mfc-sw-editor">
-      {softwareList.length > 1 && (
-        <Field
-          label="Phần mềm"
-          as="select"
-          value={software.id}
-          onChange={(event) => setSoftwareId(event.target.value)}
-        >
-          {softwareList.map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-            </option>
-          ))}
-        </Field>
-      )}
       <SoftwareReleaseEditor key={software.id} software={software} reload={resource.reload} />
-      <Pagination admin meta={resource.meta} onChange={setPage} />
     </div>
   );
 }
@@ -182,6 +92,7 @@ function SoftwareRecords({ selected }) {
   const { toast } = useShop();
   const [page, setPage] = useState(1);
   const [editor, setEditor] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState(null);
   const [sentKeyInfo, setSentKeyInfo] = useState(null);
   const endpoint = {
     products: '/admin/software',
@@ -226,10 +137,11 @@ function SoftwareRecords({ selected }) {
             onClick={() => setEditor({ mode: 'create', software: primarySoftware, plan: null })}
           >
             <Icon name="plus" />
-            Tạo gói bán
+            Tạo gói kích hoạt
           </button>
           <p className="mfc-sw-toolbar-note">
-            Các gói đang bật mở bán sẽ tự động hiển thị trên trang <code>/software</code>.
+            Quản lý các <strong>gói kích hoạt</strong> hiển thị trên trang Phần mềm.
+            File bộ cài phần mềm được quản lý riêng tại tab <strong>Bộ cài phần mềm</strong>.
           </p>
         </div>
       )}
@@ -237,7 +149,7 @@ function SoftwareRecords({ selected }) {
       {selected === 'licenses' && sentKeyInfo && (
         <div className="mfc-sw-key-banner" role="status">
           <p>
-            Đã cấp mã vào app cho <strong>{sentKeyInfo.product}</strong> ({sentKeyInfo.plan})
+            Đã cấp mã kích hoạt mới cho <strong>{sentKeyInfo.product}</strong> ({sentKeyInfo.plan})
             {sentKeyInfo.email ? ` và gửi tới email ${sentKeyInfo.email}` : ''}:
           </p>
           <code className="mfc-license-key">{sentKeyInfo.key}</code>
@@ -267,7 +179,8 @@ function SoftwareRecords({ selected }) {
           <ErrorMessage error={resource.error} />
         ) : !packageRows.length ? (
           <p className="dash-muted">
-            Chưa có gói bán nào. Bấm &ldquo;Tạo gói bán&rdquo; để thêm gói hiển thị trên trang /software.
+            Chưa có gói kích hoạt nào. Bấm &ldquo;Tạo gói kích hoạt&rdquo; để thêm gói hiển thị
+            trên trang /software.
           </p>
         ) : (
           packageRows.map(({ key, software, plan, isPrimary }) => {
@@ -287,12 +200,20 @@ function SoftwareRecords({ selected }) {
                           ? `Chưa gắn /software (${software.name})`
                           : 'Đang ẩn'}
                     </span>
+                    <span
+                      className={
+                        plan.allow_photo_storage !== false
+                          ? 'mfc-sw-badge'
+                          : 'mfc-sw-status-tag is-draft'
+                      }
+                    >
+                      {plan.allow_photo_storage !== false ? 'Cho chụp & lưu ảnh' : 'Không lưu ảnh'}
+                    </span>
                   </div>
                   <p>
                     {softwareKinds[plan.kind] || plan.kind} ·{' '}
                     {plan.price ? currency(plan.price) : 'Miễn phí'} ·{' '}
-                    {plan.duration_days ? `${plan.duration_days} ngày` : 'Trọn đời'} ·{' '}
-                    {plan.device_limit} thiết bị
+                    {plan.duration_days ? `${plan.duration_days} ngày` : 'Trọn đời'}
                   </p>
                   {plan.description && <p className="mfc-sw-plan-row-desc">{plan.description}</p>}
                   {benefits.length > 0 && (
@@ -318,15 +239,19 @@ function SoftwareRecords({ selected }) {
                     type="button"
                     className="dash-button danger"
                     disabled={busy}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Xóa gói bán "${plan.name}"? (Chỉ xóa được gói chưa có giao dịch hoặc bản quyền.)`,
-                        )
-                      ) {
-                        void run(`/admin/software/plans/${plan.id}`, 'DELETE');
-                      }
-                    }}
+                    onClick={() =>
+                      setConfirmDialog({
+                        title: 'Xóa gói kích hoạt',
+                        question: `Xóa gói "${plan.name}"?`,
+                        note: 'Chỉ xóa được gói chưa có giao dịch hoặc bản quyền. Thao tác này không thể hoàn tác.',
+                        icon: 'trash-can',
+                        confirmLabel: 'Xác nhận xóa',
+                        pendingLabel: 'Đang xóa…',
+                        danger: true,
+                        action: async () =>
+                          Boolean(await run(`/admin/software/plans/${plan.id}`, 'DELETE')),
+                      })
+                    }
                   >
                     Xóa
                   </button>
@@ -356,10 +281,18 @@ function SoftwareRecords({ selected }) {
                       className={dashPrimary}
                       type="button"
                       disabled={busy}
-                      onClick={() => {
-                        if (window.confirm('Xác nhận đã nhận chuyển khoản và kích hoạt bản quyền?'))
-                          void run(endpoint + '/' + row.id + '/verify', 'POST');
-                      }}
+                      onClick={() =>
+                        setConfirmDialog({
+                          title: 'Xác nhận thanh toán',
+                          question: `Xác nhận thanh toán giao dịch ${row.code}?`,
+                          note: 'Hệ thống sẽ đánh dấu đã nhận chuyển khoản và kích hoạt bản quyền cho khách hàng.',
+                          icon: 'circle-check',
+                          confirmLabel: 'Xác nhận thanh toán',
+                          pendingLabel: 'Đang xác nhận…',
+                          action: async () =>
+                            Boolean(await run(endpoint + '/' + row.id + '/verify', 'POST')),
+                        })
+                      }
                     >
                       Xác nhận thanh toán
                     </button>
@@ -382,8 +315,7 @@ function SoftwareRecords({ selected }) {
                     </div>
                     <p>
                       {row.user_email ? `${row.user_name || ''} (${row.user_email}) · ` : ''}
-                      Tối đa {row.device_limit} thiết bị
-                      {row.expires_at ? ' · Hạn ' + formatDate(row.expires_at) : ' · Trọn đời'}
+                      {row.expires_at ? 'Hạn ' + formatDate(row.expires_at) : 'Trọn đời'}
                     </p>
                   </div>
                   <div className="mfc-commerce-actions">
@@ -392,16 +324,28 @@ function SoftwareRecords({ selected }) {
                         className={dashPrimary}
                         type="button"
                         disabled={busy}
-                        onClick={async () => {
-                          const confirmMsg = row.key_issued
-                            ? 'Cấp mã mới và gửi lại email vào app? Mã cũ sẽ hết hiệu lực.'
-                            : 'Cấp mã kích hoạt vào app và gửi email cho khách hàng?';
-                          if (!window.confirm(confirmMsg)) return;
-                          const result = await run(endpoint + '/' + row.id + '/send-key', 'POST');
-                          if (result?.data?.key) setSentKeyInfo(result.data);
-                        }}
+                        onClick={() =>
+                          setConfirmDialog({
+                            title: row.key_issued ? 'Cấp lại mã kích hoạt' : 'Cấp mã kích hoạt',
+                            question: row.key_issued
+                              ? `Cấp lại mã kích hoạt mới cho ${row.user_email || row.plan}?`
+                              : `Cấp mã kích hoạt cho ${row.user_email || row.plan}?`,
+                            note: row.key_issued
+                              ? 'Mã mới sẽ được gửi lại qua email cho khách hàng và mã cũ sẽ hết hiệu lực ngay lập tức.'
+                              : 'Hệ thống sẽ tạo mã kích hoạt mới và gửi email cho khách hàng.',
+                            icon: 'key',
+                            confirmLabel: row.key_issued ? 'Cấp lại mã' : 'Cấp mã',
+                            pendingLabel: 'Đang cấp mã…',
+                            danger: Boolean(row.key_issued),
+                            action: async () => {
+                              const result = await run(endpoint + '/' + row.id + '/send-key', 'POST');
+                              if (result?.data?.key) setSentKeyInfo(result.data);
+                              return Boolean(result);
+                            },
+                          })
+                        }
                       >
-                        Gửi mã vào app
+                        {row.key_issued ? 'Cấp lại mã' : 'Cấp mã'}
                       </button>
                     )}
                     {!row.revoked_at && (
@@ -409,10 +353,19 @@ function SoftwareRecords({ selected }) {
                         className="dash-button danger"
                         type="button"
                         disabled={busy}
-                        onClick={() => {
-                          if (window.confirm('Thu hồi quyền sử dụng và tải phần mềm?'))
-                            void run(endpoint + '/' + row.id + '/revoke', 'POST');
-                        }}
+                        onClick={() =>
+                          setConfirmDialog({
+                            title: 'Thu hồi bản quyền',
+                            question: `Thu hồi bản quyền "${row.plan}"?`,
+                            note: 'Khách hàng sẽ không thể tiếp tục sử dụng mã kích hoạt hoặc tải phần mềm từ bản quyền này.',
+                            icon: 'ban',
+                            confirmLabel: 'Xác nhận thu hồi',
+                            pendingLabel: 'Đang thu hồi…',
+                            danger: true,
+                            action: async () =>
+                              Boolean(await run(endpoint + '/' + row.id + '/revoke', 'POST')),
+                          })
+                        }
                       >
                         Thu hồi bản quyền
                       </button>
@@ -425,9 +378,16 @@ function SoftwareRecords({ selected }) {
         </Records>
       )}
       <Pagination admin meta={resource.meta} onChange={setPage} />
+      {confirmDialog && (
+        <ConfirmAction {...confirmDialog} close={() => setConfirmDialog(null)} />
+      )}
       {editor && (
         <Overlay
-          title={editor.mode === 'create' ? 'Tạo gói bán mới' : `Chỉnh sửa gói · ${editor.plan.name}`}
+          title={
+            editor.mode === 'create'
+              ? 'Tạo gói kích hoạt mới'
+              : `Chỉnh sửa gói kích hoạt · ${editor.plan.name}`
+          }
           className="dash-dialog mfc-software-dialog mfc-plan-dialog"
           close={() => setEditor(null)}
         >
@@ -451,42 +411,41 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState(plan?.name ?? '');
   const [kind, setKind] = useState(plan?.kind ?? 'monthly');
-  const [price, setPrice] = useState(plan ? String(plan.price ?? 0) : '199000');
+  const [price, setPrice] = useState(plan ? String(plan.price ?? 0) : '10000');
   const [durationDays, setDurationDays] = useState(
     plan ? (plan.duration_days != null ? String(plan.duration_days) : '') : '30',
   );
-  const [deviceLimit, setDeviceLimit] = useState(String(plan?.device_limit ?? 1));
   const [description, setDescription] = useState(plan?.description ?? '');
   const [featuresText, setFeaturesText] = useState(
     Array.isArray(plan?.features) ? plan.features.join('\n') : '',
   );
   const [isActive, setIsActive] = useState(plan?.is_active ?? true);
+  const [allowPhotoStorage, setAllowPhotoStorage] = useState(
+    plan ? plan.allow_photo_storage !== false : true,
+  );
   const isLegacyProduct = Boolean(
     mode === 'edit' && primarySoftware && software && software.id !== primarySoftware.id,
   );
   const [moveToPrimary, setMoveToPrimary] = useState(isLegacyProduct);
 
   const isFreeKind = kind === 'free' || kind === 'trial';
-  const hasDuration = kind === 'monthly' || kind === 'yearly' || kind === 'trial';
+  const canEditDuration = kind !== 'lifetime';
   const parsedFeatures = parseFeatureLines(featuresText);
   const numericPrice = isFreeKind ? 0 : Number(price || 0);
 
   function handleKindChange(nextKind) {
     setKind(nextKind);
-    if (nextKind === 'free') {
+    if (nextKind === 'free' || nextKind === 'trial') {
       setPrice('0');
       setDurationDays('');
-    } else if (nextKind === 'trial') {
-      setPrice('0');
-      setDurationDays((current) => current || '7');
     } else if (nextKind === 'monthly') {
-      setPrice((current) => (Number(current) > 0 ? current : '199000'));
+      setPrice((current) => (Number(current) > 0 ? current : '10000'));
       setDurationDays('30');
     } else if (nextKind === 'yearly') {
-      setPrice((current) => (Number(current) > 0 ? current : '1990000'));
+      setPrice((current) => (Number(current) > 0 ? current : '100000'));
       setDurationDays('365');
     } else if (nextKind === 'lifetime') {
-      setPrice((current) => (Number(current) > 0 ? current : '4990000'));
+      setPrice((current) => (Number(current) > 0 ? current : '500000'));
       setDurationDays('');
     }
   }
@@ -496,32 +455,20 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
     if (busy) return;
     setBusy(true);
     try {
+      const parsedDuration = canEditDuration ? optionalNumber(durationDays) : null;
       const payload = {
         name: name.trim(),
         description: description.trim() || null,
         kind,
         price: isFreeKind ? 0 : Number(price),
-        duration_days: hasDuration ? optionalNumber(durationDays) : null,
-        device_limit: Number(deviceLimit),
+        duration_days: parsedDuration && parsedDuration > 0 ? parsedDuration : null,
         features: parsedFeatures,
         is_active: Boolean(isActive),
+        allow_photo_storage: Boolean(allowPhotoStorage),
       };
 
       if (mode === 'create') {
-        let softwareId = primarySoftware?.id;
-        if (!softwareId) {
-          const created = await apiRequest('/admin/software', {
-            method: 'POST',
-            body: {
-              name: 'VYART Photo Booth Desktop',
-              slug: PRIMARY_DESKTOP_SLUG,
-              description: 'Ứng dụng Photo Booth dành cho Windows.',
-              is_active: true,
-            },
-          });
-          softwareId = created.data.id;
-        }
-        await apiRequest(`/admin/software/${softwareId}/plans`, {
+        await apiRequest('/admin/software/plans', {
           method: 'POST',
           body: payload,
         });
@@ -538,8 +485,8 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
       reload();
       toast(
         mode === 'create'
-          ? 'Đã tạo gói bán mới và hiển thị trên trang /software.'
-          : 'Đã cập nhật gói bán thành công.',
+          ? 'Đã tạo gói kích hoạt mới và hiển thị trên trang Phần mềm.'
+          : 'Đã cập nhật gói kích hoạt.',
         'success',
       );
       close();
@@ -555,10 +502,10 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
       <section className="mfc-sw-card">
         <div className="mfc-sw-card-head">
           <div>
-            <h3>Thông tin gói bán</h3>
+            <h3>Thông tin gói kích hoạt</h3>
             <p>
-              Đặt tên gói, giá tiền và danh sách quyền lợi. Khi khách mua gói trả phí sẽ quét QR
-              SePay, thanh toán xong tự động lưu vào lịch sử và cấp mã Access Token trong Hồ sơ.
+              Khách nhận mã kích hoạt trong Hồ sơ sau khi SePay xác nhận thanh toán.
+              Bạn có thể quản lý bộ cài ở mục Bộ cài phần mềm.
             </p>
           </div>
           <span className="mfc-sw-badge">
@@ -570,7 +517,7 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
           <Field
             label="Tên gói"
             name="name"
-            placeholder="VD: Gói Miễn phí, Photobooth Pro, Studio Trọn Đời..."
+            placeholder="VD: Gói dùng thử, Gói 1 tháng, Gói 1 năm..."
             value={name}
             onChange={(event) => setName(event.target.value)}
             required
@@ -602,23 +549,14 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
             label="Thời hạn (ngày)"
             name="duration_days"
             type="number"
-            min="1"
+            min="0"
             max="3660"
-            placeholder={hasDuration ? 'VD: 30' : 'Không giới hạn (Trọn đời)'}
-            value={hasDuration ? durationDays : ''}
-            disabled={!hasDuration}
-            required={kind === 'trial'}
+            placeholder={
+              canEditDuration ? '0 hoặc để trống = Vĩnh viễn' : 'Không giới hạn (Trọn đời)'
+            }
+            value={canEditDuration ? durationDays : ''}
+            disabled={!canEditDuration}
             onChange={(event) => setDurationDays(event.target.value)}
-          />
-          <Field
-            label="Số thiết bị tối đa"
-            name="device_limit"
-            type="number"
-            min="1"
-            max="50"
-            value={deviceLimit}
-            onChange={(event) => setDeviceLimit(event.target.value)}
-            required
           />
         </div>
 
@@ -641,7 +579,7 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
             as="textarea"
             rows={5}
             placeholder={
-              'Access Token kích hoạt tự động trong Hồ sơ\nTải bộ cài VYART Photo Booth cho Windows\nCập nhật phiên bản mới miễn phí\nHỗ trợ kỹ thuật ưu tiên'
+              'Tự động cấp mã kích hoạt trong Hồ sơ sau khi thanh toán QR\nLưu lịch sử giao dịch và quản lý mã tập trung'
             }
             value={featuresText}
             onChange={(event) => setFeaturesText(event.target.value)}
@@ -653,6 +591,15 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
         </div>
 
         <div className="mfc-sw-check-group">
+          <label className="mfc-sw-check">
+            <input
+              type="checkbox"
+              name="allow_photo_storage"
+              checked={allowPhotoStorage}
+              onChange={(event) => setAllowPhotoStorage(event.target.checked)}
+            />
+            <span>Cho phép chụp và lưu ảnh lên Kho ảnh (áp dụng đúng theo thời hạn gói)</span>
+          </label>
           <label className="mfc-sw-check">
             <input
               type="checkbox"
@@ -674,13 +621,18 @@ function PlanEditorModal({ mode, plan, software, primarySoftware, reload, close 
             </label>
           )}
         </div>
+        <p className="mfc-sw-field-hint">
+          Nhập <code>0</code> hoặc để trống ở Thời hạn để dùng vĩnh viễn cho cả mã kích hoạt và
+          quyền lưu/tải ảnh. Gói 30 ngày / 365 ngày áp dụng chung thời hạn cho cả mã kích hoạt và
+          Kho ảnh.
+        </p>
 
         <div className="mfc-sw-card-footer">
           <button type="button" className={dashButton} onClick={close} disabled={busy}>
             Hủy
           </button>
           <button type="submit" className={dashPrimary} disabled={busy}>
-            {mode === 'create' ? 'Tạo gói bán' : 'Lưu thay đổi'}
+            {mode === 'create' ? 'Tạo gói kích hoạt' : 'Lưu thay đổi'}
           </button>
         </div>
       </section>
@@ -763,7 +715,9 @@ function SoftwareReleaseEditor({ software, reload }) {
           as="textarea"
           placeholder="Các tính năng mới, sửa lỗi hoặc hướng dẫn cài đặt..."
         />
-        <InstallerField disabled={busy} selection={installer} onSelection={setInstaller} />
+        <FileUpload label="Tệp cài đặt" name="installer" accept={installerExtensions.join(',')}
+          formats="ZIP, MSI, EXE, DMG hoặc DEB" limitMb={installerLimitMb} disabled={busy}
+          required onSelect={setInstaller} />
         <div className="mfc-sw-check-group">
           <label className="mfc-sw-check">
             <input type="checkbox" name="is_public_free" />

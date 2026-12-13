@@ -37,17 +37,31 @@ class SoftwareService
         }
     }
 
-    public function plan(int $id, array $data): SoftwarePlan
+    public function createAccessKeyPlan(array $data): SoftwarePlan
+    {
+        $attributes = $this->normalizePlan($data, allowReassign: false);
+
+        return DB::transaction(function () use ($attributes): SoftwarePlan {
+            $product = $this->software->primaryDesktopProduct();
+
+            return $this->software->createPlan($product->id, $attributes);
+        }, 3);
+    }
+
+    public function plan(int $id, array $data, bool $create = false): SoftwarePlan
     {
         $planId = isset($data['plan_id']) ? (int) $data['plan_id'] : null;
         $attributes = $this->normalizePlan($data, allowReassign: $planId !== null);
 
-        return DB::transaction(
-            fn (): SoftwarePlan => $planId !== null
-                ? $this->software->updatePlan($planId, $attributes, $id)
-                : $this->software->createPlan($id, $attributes),
-            3,
-        );
+        return DB::transaction(function () use ($id, $planId, $attributes, $create): SoftwarePlan {
+            if ($planId !== null) {
+                return $this->software->updatePlan($planId, $attributes, $id);
+            }
+
+            return $create
+                ? $this->software->createPlan($id, $attributes)
+                : $this->software->savePlanByKind($id, $attributes);
+        }, 3);
     }
 
     public function updatePlan(int $planId, array $data): SoftwarePlan
@@ -60,7 +74,6 @@ class SoftwareService
     public function deletePlan(int $planId): void
     {
         DB::transaction(function () use ($planId): void {
-            abort_if($this->software->planInUse($planId), 409, 'Gói đã có giao dịch hoặc bản quyền, vui lòng tắt mở bán thay vì xóa.');
             $this->software->deletePlan($planId);
         }, 3);
     }
@@ -70,19 +83,20 @@ class SoftwareService
         if (in_array($data['kind'], ['free', 'trial'], true) !== ((int) $data['price'] === 0)) {
             throw ValidationException::withMessages(['price' => 'Gói miễn phí hoặc dùng thử phải có giá 0đ; gói trả phí phải có giá lớn hơn 0đ.']);
         }
+        $rawDuration = $data['duration_days'] ?? null;
+        $positiveDuration = $rawDuration !== null && (int) $rawDuration > 0 ? (int) $rawDuration : null;
         $data['duration_days'] = match ($data['kind']) {
-            'monthly' => $data['duration_days'] ?? 30,
-            'yearly' => $data['duration_days'] ?? 365,
-            'trial' => $data['duration_days'] ?? throw ValidationException::withMessages(['duration_days' => 'Cần số ngày dùng thử.']),
+            'monthly' => $positiveDuration ?? 30,
+            'yearly' => $positiveDuration ?? 365,
+            'trial', 'free' => $positiveDuration,
             default => null,
         };
-        $description = isset($data['description']) ? trim((string) $data['description']) : '';
-        $data['description'] = $description === '' ? null : $description;
-        $features = array_values(array_filter(
-            array_map(static fn (mixed $item): string => trim((string) $item), $data['features'] ?? []),
-            static fn (string $item): bool => $item !== '',
-        ));
-        $data['features'] = $features === [] ? null : $features;
+        $data['allow_photo_storage'] = array_key_exists('allow_photo_storage', $data) && $data['allow_photo_storage'] !== null
+            ? (bool) $data['allow_photo_storage']
+            : true;
+        if (($data['features'] ?? null) === []) {
+            $data['features'] = null;
+        }
         if ($allowReassign && ! empty($data['target_product_id'])) {
             $data['software_product_id'] = (int) $data['target_product_id'];
         }

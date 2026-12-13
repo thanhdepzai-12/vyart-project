@@ -35,6 +35,7 @@ class DesktopPhotoRequest extends FormRequest
             ] : [
                 'date' => ['nullable', 'date_format:Y-m-d'],
                 'page' => ['nullable', 'integer', 'min:1'],
+                'format' => ['sometimes', 'in:png,jpeg'],
             ]),
         ];
     }

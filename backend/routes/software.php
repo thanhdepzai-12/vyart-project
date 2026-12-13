@@ -29,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::post('software', [SoftwareController::class, 'store']);
             Route::patch('software/{id}', [SoftwareController::class, 'update'])->whereNumber('id');
             Route::post('software/{id}/cover', [SoftwareController::class, 'cover'])->whereNumber('id');
+            Route::post('software/plans', [SoftwareController::class, 'createAccessKeyPlan']);
             Route::put('software/{id}/plans', [SoftwareController::class, 'plan'])->whereNumber('id');
             Route::post('software/{id}/plans', [SoftwareController::class, 'plan'])->whereNumber('id');
             Route::patch('software/plans/{planId}', [SoftwareController::class, 'updatePlan'])->whereNumber('planId');

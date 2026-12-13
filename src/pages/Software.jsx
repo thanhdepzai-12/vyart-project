@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Empty, ErrorMessage, Icon, Loader } from '../components/UI';
 import useApiResource from '../hooks/useApiResource';
+import useDesktopInstaller from '../hooks/useDesktopInstaller';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../state/AuthContext';
 import { useShop } from '../state/ShopContext';
@@ -27,21 +28,31 @@ function planPeriod(plan) {
   return '';
 }
 
+function planCopy(text) {
+  if (typeof text !== 'string') return text;
+  return text.replace(
+    /\b(?:mã\s+access(?:\s+(?:key|token))?|access\s+(?:key|token))\b/gi,
+    (_, position) => position === 0 ? 'Mã kích hoạt' : 'mã kích hoạt',
+  );
+}
+
 function planDescription(plan) {
   if (typeof plan.description === 'string' && plan.description.trim()) {
-    return plan.description.trim();
+    return planCopy(plan.description.trim());
   }
   switch (plan.kind) {
     case 'free':
       return 'Dùng thử quy trình cài đặt và kích hoạt Photo Booth.';
     case 'trial':
-      return `Dùng thử đầy đủ tính năng trong ${plan.duration_days || 7} ngày.`;
+      return plan.duration_days
+        ? `Dùng thử đầy đủ tính năng trong ${plan.duration_days} ngày.`
+        : 'Dùng thử đầy đủ tính năng không giới hạn thời hạn.';
     case 'monthly':
       return 'Sử dụng VYART Photo Booth Desktop linh hoạt theo tháng.';
     case 'yearly':
-      return 'Tiết kiệm hơn khi đăng ký sử dụng trọn năm.';
+      return 'Gói sử dụng Photo Booth Desktop theo năm.';
     case 'lifetime':
-      return 'Thanh toán một lần, sử dụng bản quyền lâu dài.';
+      return 'Dùng bản quyền lâu dài với một lần thanh toán.';
     default:
       return 'Gói bản quyền chính thức VYART Photo Booth Desktop.';
   }
@@ -49,12 +60,11 @@ function planDescription(plan) {
 
 function planFeatures(plan) {
   if (Array.isArray(plan.features) && plan.features.length > 0) {
-    return plan.features;
+    return plan.features.map(planCopy);
   }
   const defaults = [
-    'Access Token kích hoạt trực tiếp trong Hồ sơ',
-    'Tải bộ cài dành cho Windows',
-    `Kích hoạt tối đa ${plan.device_limit || 1} thiết bị`,
+    'Tự động cấp mã kích hoạt trong mục Phần mềm của tôi',
+    'Lưu lịch sử giao dịch và quản lý mã tập trung trong Hồ sơ',
   ];
   if (plan.duration_days && plan.kind === 'trial') {
     defaults.push(`Thời hạn sử dụng ${plan.duration_days} ngày`);
@@ -63,6 +73,7 @@ function planFeatures(plan) {
 }
 
 export default function Software() {
+  const canDownloadInstaller = useDesktopInstaller();
   const [busyPlanId, setBusyPlanId] = useState(null);
   const attempts = useRef(new Map());
   const { user } = useAuth();
@@ -105,8 +116,8 @@ export default function Software() {
       attempts.current.delete(plan.id);
       toast(
         data.status === 'paid'
-          ? 'Đã cấp quyền sử dụng và mã Access Token trong Hồ sơ.'
-          : 'Đã tạo mã QR thanh toán chuyển khoản.',
+          ? 'Đã cấp mã kích hoạt. Xem mã trong mục Phần mềm của tôi.'
+          : 'Đã tạo mã QR thanh toán.',
         'success',
       );
       navigate(
@@ -127,15 +138,16 @@ export default function Software() {
         <header className="mfc-sw-hero-head">
           <h1 className="mfc-sw-hero-title">{softwareTitle}</h1>
           <p className="mfc-sw-hero-subtitle">
-            Chọn gói để nhận Access Token trong Hồ sơ và tải bộ cài Photo Booth cho Windows.
+            Chọn gói để nhận mã kích hoạt ứng dụng.{' '}
+            {canDownloadInstaller ? 'Bạn có thể tải bộ cài riêng.' : 'Ứng dụng Photo Booth chạy trên máy tính.'}
           </p>
-          <Link className="btn btn-outline" to="/download">Trang tải ứng dụng</Link>
+          {canDownloadInstaller && <Link className="btn btn-outline" to="/download">Tải bộ cài</Link>}
         </header>
 
         {products.loading ? <Loader /> : products.error ? <ErrorMessage error={products.error} /> : !software ? (
-          <Empty>Chưa có phần mềm được phát hành.</Empty>
+          <Empty>Chưa có gói kích hoạt nào được phát hành.</Empty>
         ) : !plans.length ? (
-          <Empty>Hiện chưa có gói bán nào đang mở.</Empty>
+          <Empty>Hiện chưa có gói kích hoạt nào đang mở bán.</Empty>
         ) : (
           <div className={`mfc-sw-pricing-grid${gridColsClass}`}>
             {plans.map((plan) => {
@@ -154,7 +166,7 @@ export default function Software() {
                   <div className="mfc-sw-plan-inner">
                     <div className="mfc-sw-plan-top">
                       <h2 className="mfc-sw-plan-name">
-                        {plan.name || softwareKinds[plan.kind] || 'Gói phần mềm'}
+                        {plan.name ? planCopy(plan.name) : softwareKinds[plan.kind] || 'Gói phần mềm'}
                       </h2>
                       <div className="mfc-sw-plan-price-row">
                         <strong className="mfc-sw-plan-price">
@@ -185,8 +197,8 @@ export default function Software() {
                       {isSubmitting
                         ? 'Đang tạo giao dịch…'
                         : free
-                          ? 'Nhận quyền sử dụng'
-                          : 'Mua gói ngay'}
+                          ? 'Nhận mã miễn phí'
+                          : 'Mua gói kích hoạt'}
                     </button>
                   </div>
                 </section>

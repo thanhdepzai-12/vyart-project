@@ -20,6 +20,7 @@ class DesktopPhotoService
     public function __construct(
         private readonly DesktopPhotoRepository $photos,
         private readonly SoftwareRepository $software,
+        private readonly PhotoImageCodec $codec,
     ) {}
 
     public function list(array $credentials, ?string $date, bool $local = false): LengthAwarePaginator
@@ -52,17 +53,18 @@ class DesktopPhotoService
 
                 $day = now('Asia/Ho_Chi_Minh')->toDateString();
                 $folder = $prefix.'/'.$day;
-                $mime = $file->getMimeType();
-                $extension = $mime === 'image/png' ? 'png' : 'jpg';
-                $name = 'myfcam-'.Str::uuid().'.'.$extension;
+                $source = file_get_contents($file->getRealPath());
+                abort_if($source === false, 422, 'Không thể đọc nội dung ảnh.');
+                $webp = $this->codec->losslessWebP($source);
+                $name = 'myfcam-'.Str::uuid().'.webp';
                 $objectKey = $folder.'/'.$name;
-                abort_unless($disk->putFileAs($folder, $file, $name, ['ContentType' => $mime]), 503, 'Không thể lưu ảnh vào kho riêng.');
+                abort_unless($disk->put($objectKey, $webp, ['ContentType' => 'image/webp']), 503, 'Không thể lưu ảnh vào kho riêng.');
 
                 return $this->photos->create([
                     'user_id' => $owner,
                     'upload_id' => $uploadId,
                     'object_key' => $objectKey,
-                    'file_size' => $file->getSize(),
+                    'file_size' => strlen($webp),
                     'photo_date' => $day,
                 ]);
             });
@@ -89,7 +91,15 @@ class DesktopPhotoService
         $owner = $this->owner($credentials, $local);
         $photo = $this->photos->owned($owner, $this->prefix($owner, $local), $id);
 
-        return $this->withUrl($this->disk($local), $photo, $local, attachment: true);
+        $relative = URL::temporarySignedRoute('desktop.photos.share.image', now()->addMinutes(5), [
+            'id' => $photo->id,
+            'download' => 1,
+            'format' => $credentials['format'] ?? 'png',
+        ], absolute: false);
+        $photo->temporary_url = $local ? url($relative) : rtrim(config('app.url'), '/').$relative;
+        $photo->local_gallery = $local;
+
+        return $photo;
     }
 
     public function delete(array $credentials, int $id, bool $local = false): void
@@ -116,6 +126,15 @@ class DesktopPhotoService
         return $stream;
     }
 
+    public function exportShared(DesktopPhoto $photo, string $format): string
+    {
+        $local = str_starts_with($photo->object_key, 'desktop/photo-tests/');
+        $source = $this->disk($local)->get($photo->object_key);
+        abort_if($source === null, 404, 'Không tìm thấy ảnh.');
+
+        return $this->codec->export($source, $format);
+    }
+
     private function prefix(int $owner, bool $local): string
     {
         return ($local ? 'desktop/photo-tests/' : 'desktop/photos/').$owner;
@@ -123,10 +142,14 @@ class DesktopPhotoService
 
     private function owner(array $credentials, bool $local): int
     {
-        $license = $this->software->desktopPhotoLicense(hash('sha256', $credentials['license_key']), hash('sha256', $credentials['device']), $local);
+        $license = $this->software->desktopPhotoLicense(
+            hash('sha256', $credentials['license_key']),
+            hash('sha256', $credentials['device']),
+            $local,
+        );
         abort_unless($license, 403, $local
             ? 'Hãy kích hoạt mã của gói dùng thử còn hiệu lực hoặc gói Photo Booth Desktop đã thanh toán.'
-            : 'Kho ảnh yêu cầu bản quyền Photo Booth Desktop còn hiệu lực và đã thanh toán. Hãy kiểm tra đơn mua trên MYFCam và kích hoạt mã của gói đã thanh toán trên thiết bị này.');
+            : 'Kho ảnh yêu cầu gói Photo Booth Desktop còn hiệu lực, đã thanh toán và bật quyền chụp lưu ảnh. Hãy kiểm tra gói bản quyền trên VYART.');
 
         return (int) $license->user_id;
     }

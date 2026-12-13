@@ -77,7 +77,7 @@ class LicenseService
             $purchase = $this->software->createPurchase([
                 'user_id' => $userId, 'software_plan_id' => $planId, 'code' => 'SW-'.Str::upper(Str::random(18)),
                 'amount' => $plan->price, 'status' => $status, 'kind' => $plan->kind,
-                'duration_days' => $plan->duration_days, 'device_limit' => $plan->device_limit,
+                'duration_days' => $plan->duration_days, 'device_limit' => 0,
             ]);
             if ($status === 'paid') {
                 $this->grant($purchase, $license);
@@ -229,7 +229,7 @@ class LicenseService
     {
         return DB::transaction(function () use ($key, $device, $workspace): array {
             $license = $this->software->lockByKeyHash(hash('sha256', $key));
-            if (! $license?->active()
+            if (! $license?->active() || ! $license->user?->canSignIn()
                 || ! $license->plan->product->is_active) {
                 return ['valid' => false];
             }
@@ -238,9 +238,7 @@ class LicenseService
                 || ! $this->software->hasPaidPurchase($license->user_id, $license->software_plan_id))) {
                 return ['valid' => false];
             }
-            if (! $this->software->activateDevice($license, hash('sha256', $device))) {
-                return ['valid' => false];
-            }
+            $this->software->activateDevice($license, hash('sha256', $device));
             if ($license->activated_at === null) {
                 $this->software->saveLicense($license, ['activated_at' => now()]);
             }
@@ -273,7 +271,7 @@ class LicenseService
         $base = $license?->expires_at?->isFuture() ? $license->expires_at->copy() : now();
         $attributes = [
             'user_id' => $purchase->user_id, 'software_plan_id' => $purchase->software_plan_id,
-            'device_limit' => $purchase->device_limit,
+            'device_limit' => 0,
             'expires_at' => $purchase->duration_days === null ? null : $base->addDays($purchase->duration_days),
         ];
         if (! $license?->key_hash && in_array($purchase->plan->product->slug, self::DESKTOP_PRODUCTS, true)) {
@@ -295,7 +293,6 @@ class LicenseService
         $body = "Xin chào {$license->user->name},\n\n"
             ."Bản quyền phần mềm {$product} ({$plan}) của bạn đã sẵn sàng.\n\n"
             ."Mã kích hoạt vào app:\n{$key}\n\n"
-            ."Giới hạn thiết bị: {$license->device_limit}\n"
             ."Hạn sử dụng: {$expires}\n\n"
             ."Mở ứng dụng MYFCam Photo Booth trên máy tính và dán mã trên để kích hoạt.\n";
         try {

@@ -2,7 +2,6 @@
 
 namespace App\Repositories\Software;
 
-use App\Models\SoftwareActivation;
 use App\Models\SoftwareDownload;
 use App\Models\SoftwareLicense;
 use App\Models\SoftwarePlan;
@@ -39,9 +38,39 @@ class SoftwareRepository
         return SoftwareProduct::query()->lockForUpdate()->findOrFail($id);
     }
 
+    public function primaryDesktopProduct(): SoftwareProduct
+    {
+        $product = SoftwareProduct::query()->firstOrCreate(
+            ['slug' => 'myfcam-photobooth-desktop'],
+            [
+                'name' => 'MYFCam Photo Booth Desktop',
+                'description' => 'Ứng dụng Photo Booth dành cho Windows.',
+                'is_active' => true,
+            ],
+        );
+        if (! $product->is_active) {
+            $product->update(['is_active' => true]);
+        }
+
+        return $product;
+    }
+
     public function createPlan(int $productId, array $data): SoftwarePlan
     {
         return SoftwareProduct::query()->findOrFail($productId)->plans()->create($data)->refresh();
+    }
+
+    public function savePlanByKind(int $productId, array $data): SoftwarePlan
+    {
+        $product = $this->lockProduct($productId);
+        $matches = $product->plans()->where('kind', $data['kind'])->lockForUpdate()->limit(2)->get();
+        abort_if($matches->count() > 1, 409, 'Có nhiều gói cùng loại. Hãy chọn gói cần sửa.');
+
+        $plan = $matches->first() ?? $product->plans()->make();
+        $plan->fill($data);
+        $product->plans()->save($plan);
+
+        return $plan->refresh();
     }
 
     public function updatePlan(int $planId, array $data, ?int $productId = null): SoftwarePlan
@@ -50,12 +79,17 @@ class SoftwareRepository
             ->when($productId !== null, fn (Builder $query) => $query->where('software_product_id', $productId))
             ->lockForUpdate()
             ->findOrFail($planId);
+        abort_if(
+            isset($data['software_product_id']) && (int) $plan->software_product_id !== $data['software_product_id'] && $this->planInUse($planId),
+            409,
+            'Gói đã có giao dịch hoặc bản quyền và cần giữ liên kết với phần mềm hiện tại.',
+        );
         $plan->fill($data)->save();
 
         return $plan->refresh();
     }
 
-    public function planInUse(int $planId): bool
+    private function planInUse(int $planId): bool
     {
         return SoftwarePurchase::query()->where('software_plan_id', $planId)->exists()
             || SoftwareLicense::query()->where('software_plan_id', $planId)->exists();
@@ -63,7 +97,9 @@ class SoftwareRepository
 
     public function deletePlan(int $planId): void
     {
-        SoftwarePlan::query()->lockForUpdate()->findOrFail($planId)->delete();
+        $plan = SoftwarePlan::query()->lockForUpdate()->findOrFail($planId);
+        abort_if($this->planInUse($planId), 409, 'Gói đã có giao dịch hoặc bản quyền, vui lòng tắt mở bán thay vì xóa.');
+        $plan->delete();
     }
 
     public function addRelease(int $productId, array $data): SoftwareRelease
@@ -140,6 +176,7 @@ class SoftwareRepository
     public function desktopPinLicense(string $keyHash, string $deviceHash): ?SoftwareLicense
     {
         return SoftwareLicense::query()->where('key_hash', $keyHash)
+            ->whereRelation('user', 'disabled_at', null)
             ->whereHas('activations', fn ($query) => $query->where('device_hash', $deviceHash))
             ->whereHas('plan.product', fn ($query) => $query->where('is_active', true)
                 ->whereIn('slug', ['myfcam-photobooth-desktop', 'photobooth-pro']))
@@ -191,35 +228,33 @@ class SoftwareRepository
 
     public function lockByKeyHash(string $hash): ?SoftwareLicense
     {
-        return SoftwareLicense::query()->where('key_hash', $hash)->with('plan.product')->lockForUpdate()->first();
+        return SoftwareLicense::query()->where('key_hash', $hash)->with('plan.product', 'user')->lockForUpdate()->first();
     }
 
-    public function activateDevice(SoftwareLicense $license, string $hash): ?SoftwareActivation
+    public function activateDevice(SoftwareLicense $license, string $hash): void
     {
-        $event = $license->activations()->where('device_hash', $hash)->first();
-        if ($event || $license->activations()->count() >= $license->device_limit) {
-            return $event;
-        }
-
-        return $license->activations()->create(['device_hash' => $hash]);
+        $license->activations()->firstOrCreate(['device_hash' => $hash]);
     }
 
     public function desktopPhotoLicense(string $keyHash, string $deviceHash, bool $localGallery = false): ?SoftwareLicense
     {
         return SoftwareLicense::query()->where('key_hash', $keyHash)->whereNull('revoked_at')
+            ->whereRelation('user', 'disabled_at', null)
             ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->whereHas('activations', fn ($query) => $query->where('device_hash', $deviceHash))
-            ->whereHas('plan.product', fn ($query) => $query
-                ->whereIn('slug', ['myfcam-photobooth-desktop', 'photobooth-pro'])
-                ->where('is_active', true))
+            ->whereHas('plan', fn ($plan) => $plan
+                ->when(! $localGallery, fn ($query) => $query->where('allow_photo_storage', true))
+                ->whereHas('product', fn ($product) => $product
+                    ->whereIn('slug', ['myfcam-photobooth-desktop', 'photobooth-pro'])
+                    ->where('is_active', true)))
             ->whereExists(function ($query) use ($localGallery): void {
                 $query->from('software_purchases')
                     ->whereColumn('software_purchases.user_id', 'software_licenses.user_id')
                     ->whereColumn('software_purchases.software_plan_id', 'software_licenses.software_plan_id')
                     ->where('status', 'paid')
-                    ->where(fn ($amount) => $amount->where('amount', '>', 0)->when($localGallery,
-                        fn ($paid) => $paid->orWhere(fn ($trial) => $trial->where('amount', 0)->where('kind', 'trial')),
-                    ));
+                    ->when($localGallery, fn ($q) => $q->where(fn ($amount) => $amount
+                        ->where('amount', '>', 0)
+                        ->orWhere(fn ($trial) => $trial->where('amount', 0)->whereIn('kind', ['free', 'trial']))));
             })->first();
     }
 

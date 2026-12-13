@@ -6,6 +6,7 @@ return [
     'disks' => [
         'public' => env('PHOTOBOOTH_PUBLIC_DISK', env('R2_ACCESS_KEY_ID') ? 'r2_public' : 'public'),
         'private' => env('PHOTOBOOTH_PRIVATE_DISK', (env('R2_PRIVATE_ACCESS_KEY_ID') || env('R2_ACCESS_KEY_ID')) ? 'r2_private' : 'local'),
+        'new_results_on_desktop_r2' => (bool) env('PHOTOBOOTH_RESULTS_ON_DESKTOP_R2', false),
     ],
 
     'paths' => [

@@ -1,5 +1,22 @@
 # Tiến độ MYFCam
 
+## Điều hướng và bố cục quản trị buồng chụp
+
+- Thống nhất các tab quản trị Photo Booth tại `/admin?view=photobooth`. Đường dẫn cũ của khung ảnh, danh mục và trình sửa khung chuyển đến tab tương ứng.
+- Thêm vùng đệm cho panel và khung riêng cho bảng. Trên điện thoại, bảng cuộn ngang bên trong panel. Đã kiểm tra 26 bài Vitest và các đường dẫn trên bản triển khai vyart.site.
+
+## Cập nhật Tổng quan quản trị và trang tải phần mềm
+
+- Đã triển khai dashboard Tổng quan dùng API hiện có `GET /api/v1/admin/dashboard/overview` và popup **Mã kích hoạt Photo Booth** tại `/download`.
+- Trang tải phần mềm làm mới danh sách từ `GET /api/v1/downloads/software` khi người dùng quay lại cửa sổ. Đã xác minh tài khoản được cấp quyền thấy v4.0.4 và máy chủ trả đúng dữ liệu bộ cài qua yêu cầu tải một phần.
+- Đã chạy 19 kiểm thử Vitest liên quan và kiểm tra bản triển khai bằng trình duyệt ở 1440 px và 390 px.
+
+## Phát hành Photo Booth v4.0.4
+
+- Đã phát hành bộ cài Windows v4.0.4 và cập nhật giao diện buồng chụp trên vyart.site. Nút tải PNG/JPEG lưu ảnh và kết thúc phiên.
+- Tab **Bộ cài phần mềm** tự chọn MYFCam Photo Booth Desktop bằng `GET /api/v1/admin/software?slug=myfcam-photobooth-desktop`. Bộ lọc `slug` là tùy chọn và dùng kiểm tra đầu vào có sẵn của Laravel.
+- Đã kiểm tra form quản trị trên web triển khai, phiên bản hiển thị qua API và SHA-256 của bộ cài trên máy chủ. Kiểm thử chức năng form và API đạt.
+
 ## Gói bán phần mềm động, bỏ khối thông tin phần mềm trong Admin & Thanh toán QR SePay
 
 - **Backend (Laravel 13):** Thêm migration [2026_12_09_000002_add_details_to_software_plans.php](backend/database/migrations/2026_12_09_000002_add_details_to_software_plans.php) bổ sung cột `description`, `features` (JSON) cho bảng `software_plans` và gỡ ràng buộc duy nhất `(software_product_id, kind)` (kèm index riêng cho FK MySQL) để tạo nhiều gói bán song song. Cập nhật [SoftwarePlan.php](backend/app/Models/SoftwarePlan.php), [SavePlanRequest.php](backend/app/Http/Requests/Software/SavePlanRequest.php), [SoftwareRepository.php](backend/app/Repositories/Software/SoftwareRepository.php), [SoftwareService.php](backend/app/Services/Software/SoftwareService.php), [SoftwareController.php](backend/app/Http/Controllers/Api/V1/Software/SoftwareController.php), [SoftwareResource.php](backend/app/Http/Resources/Software/SoftwareResource.php) và [software.php](backend/routes/software.php) hỗ trợ `POST /admin/software/{id}/plans`, `PATCH /admin/software/plans/{planId}`, `DELETE /admin/software/plans/{planId}` (chặn xóa gói đã có giao dịch/bản quyền).
@@ -27,8 +44,9 @@
 
 ## Khôi phục mật khẩu và cấp quyền quản trị viên
 
-- Đăng nhập Google mở `/profile?tab=account#account-password` để đặt mật khẩu. `GET /api/v1/profile` trả `google_password_setup_available` khi phiên vừa được Google xác thực. `PUT /api/v1/auth/password` cho bỏ qua mật khẩu hiện tại một lần trong vòng 10 phút kể từ lần xác thực đó. Nếu đã đặt hoặc đổi mật khẩu, lần gửi kế tiếp cần mật khẩu hiện tại hoặc một lần xác thực Google mới.
-- Các tệp chính gồm `GooglePasswordSetup.php`, `AuthenticationService.php`, `Login.jsx` và `AccountSettings.jsx`. Thay đổi dùng phiên Laravel và không cần migration. Đã kiểm tra 68 bài PHPUnit, 18 bài Node, 72 bài Vitest và build production.
+- Callback `GET /api/v1/auth/google/callback` liên kết danh tính Google với tài khoản VYART có cùng địa chỉ Gmail khi email đã được xác minh ở cả hai bên. `GoogleAuthenticationService.php` giữ ID người dùng, mật khẩu và quyền hiện có. Các lần đăng nhập tiếp theo nhận diện theo mã Google đã liên kết trong `social_accounts`. Cơ chế dùng ràng buộc duy nhất hiện có của bảng và không cần migration.
+- Tài khoản Google chưa có mật khẩu mở `/profile?tab=account#account-password`. `GET /api/v1/profile` trả `google_password_setup_available` trong 10 phút đầu của phiên Google nếu mật khẩu chưa được đặt. Sau khi `PUT /api/v1/auth/password` thành công, người dùng về trang chủ và giữ phiên đăng nhập. Lần sau vào cài đặt tài khoản sẽ thấy ô mật khẩu hiện tại. Lần đăng nhập Google tiếp theo mở trang chủ hoặc trang đã yêu cầu đăng nhập.
+- Migration thêm `users.password_configured` với mặc định đã có mật khẩu cho tài khoản hiện hữu. Tài khoản cũ do Google tạo ngay khi xác minh và liên kết, chưa có dấu vết đặt lại hay đổi mật khẩu, được đưa vào luồng đặt lần đầu. `GooglePasswordSetup.php`, `AuthenticationService.php` và `PasswordRecoveryService.php` dùng trạng thái lưu trong cơ sở dữ liệu cùng quyền trong phiên.
 - Quên mật khẩu tại `/login?mode=forgot` dùng mã email 6 số. `POST /api/v1/auth/forgot-password` yêu cầu mã, `POST /api/v1/auth/verify-password-reset-code` đổi mã hợp lệ lấy token dùng một lần, và `POST /api/v1/auth/reset-password` đặt mật khẩu mới, thu hồi phiên cũ. Bảng `password_reset_codes` chỉ lưu giá trị băm. Mã hết hạn sau 10 phút, chờ 60 giây để gửi lại, tối đa 5 lần thử mỗi mã.
 - `PUT /api/v1/admin/users/{userId}/admin` cấp quyền trong mục **Người dùng**, ghi nhật ký và thu hồi phiên cũ của tài khoản được cấp. Migration thêm cột `root_admin` duy nhất trên `users`. Dùng `php artisan myfcam:grant-admin <email> --root` trên đúng hosting để chỉ định quản trị viên gốc; Admin được cấp qua web có toàn quyền quản trị cửa hàng và không có quyền cấp Admin.
 - Bản cập nhật đã được triển khai lên `vyart.site` qua cPanel ngày 06/12/2026. Đã kiểm tra build, API và cấu hình sendmail trên hosting. Đã thêm SPF và DKIM tại DNS Tenten theo giá trị cPanel đề xuất. Kiểm thử luồng đổi mật khẩu dùng hộp thư giả lập. Việc nhận thư Gmail thực tế còn chờ kiểm tra.
@@ -258,3 +276,29 @@ React thêm chế độ `VITE_BACKEND_MODE=laravel`, API client chung, kết n�
 - Laravel trả trang React khi mở trực tiếp `/`, `/admin` và `/download` nếu đã có `public/index.html`. Đã kiểm tra các đường dẫn này, phản hồi API `404`, lấy cookie Sanctum, chữ ký trang chia sẻ và `/up` trên PHP 8.4.7 tại máy local. Giữ cấu hình MySQL và R2 trong `.env` trên hosting.
 - Commit mã nguồn lên nhánh `tenten`. GitHub Actions chạy kiểm thử React, build Vite và cập nhật nhánh `deploy/tenten`. Cấu hình Plesk lấy nhánh `deploy/tenten` với chế độ Automatic, rồi thêm Webhook URL của Plesk vào GitHub để tự lấy bản mới sau khi nhánh triển khai được cập nhật.
 - Bản trên `deploy/tenten` có sẵn thư viện Composer production trong `backend/vendor` để Plesk lấy toàn bộ bản chạy Laravel qua Git. Workflow kiểm tra các route sản phẩm bằng PHP 8.4 trước khi cập nhật nhánh triển khai. Máy chủ vẫn cần PHP 8.4.1 trở lên và `.env` riêng để kết nối MySQL.
+## Bỏ vai trò Nhân viên khỏi website và Photo Booth
+
+- Website chỉ giữ vai trò Khách hàng và Quản trị viên. Đã gỡ menu Nhân viên, bộ lọc vai trò nhân viên, các API `/api/v1/admin/staff` và `/api/v1/admin/permissions`, cùng cơ chế phân quyền riêng cho nhân viên. Quyền cấp Admin vẫn do Quản trị viên gốc thực hiện. Nhật ký cũ vẫn hiển thị trong danh sách chung.
+- Photo Booth chỉ dùng PIN của chủ cửa hàng để đăng nhập quản trị. Đã gỡ `/employee`, API quản lý hồ sơ/PIN nhân viên và đăng nhập ca nhân viên. Chủ cửa hàng tiếp tục xác nhận giao dịch thủ công, vận hành phiên chụp, cấp mã ghép máy và tải ảnh in lại trong các mục hiện có. Phiên quản trị và dữ liệu mỗi cửa hàng vẫn được kiểm tra riêng.
+- Migration `2026_12_10_000003_retire_staff_access.php` bỏ `staff_permissions`, bảng danh mục quyền chỉ dùng cho phân quyền nhân viên và giá trị `staff` trong `users.role`. Tài khoản có nghiệp vụ khách hàng hoặc có dấu vết được chuyển từ Khách hàng sang Nhân viên sẽ giữ tài khoản Khách hàng và đăng nhập lại. Tài khoản chỉ làm nhân viên được xóa nếu không còn tham chiếu nghiệp vụ. Tài khoản cần giữ cho lịch sử được đặt `disabled_at`; nhà cung cấp xác thực, OAuth, khôi phục mật khẩu và token kiểm tra trạng thái này. `session_version` giúp vô hiệu hóa phiên cũ kể cả khi dùng session ngoài database. Lịch sử mua hàng, ảnh, giao dịch và nhật ký giữ nguyên tham chiếu. Mã nguồn hiện tại không có bảng hay luồng mời nhân viên riêng.
+
+- Kiểm thử nâng cấp trên dữ liệu mẫu SQLite và MariaDB xác nhận giữ tài khoản chủ Photo Booth, gói đã mua và lịch sử nghiệp vụ, đồng thời thu hồi phiên cũ. Kiểm thử hosting dùng bản sao riêng để xác nhận loại bỏ hồ sơ và phiên nhân viên trong cả luồng thanh toán thủ công lẫn SePay. Các thao tác xóa chỉ được chạy trên dữ liệu thử.
+
+### Chạy khi triển khai
+
+1. Sao lưu MySQL và dữ liệu riêng của Photo Booth trước khi thay mã trên môi trường có dữ liệu thực. Với Photo Booth hosting, lưu thư mục `data` và khóa mã hóa theo cơ chế backup hiện có. Tạm dừng truy cập và tác vụ ghi trong lúc chuyển đổi để các phiên bản cũ không tạo thêm quyền.
+2. Từ thư mục backend mới, chạy các lệnh bên dưới. Migration tự tạo thêm bản sao mã hóa các bản ghi liên quan trong `storage/app/private/retired-staff` trước khi xóa. Khóa ứng dụng hiện tại cần được giữ để đọc bản sao. Chỉ chạy migration này khi các migration nền đã có.
+
+   ```sh
+   php artisan migrate --path=database/migrations/2026_12_10_000003_retire_staff_access.php --force
+   php artisan config:clear
+   php artisan route:clear
+   ```
+
+3. Từ thư mục gốc của dịch vụ Photo Booth đang cài trên host, dùng phiên bản Node và cấu hình của dịch vụ để chạy lệnh bên dưới. Công cụ duyệt các cửa hàng, bỏ hồ sơ và phiên nhân viên trong trạng thái đã mã hóa và tạo bản sao `state.before-employee-removal-*` cạnh trạng thái từng cửa hàng. Bản preview LAN tự sao lưu và dọn `state.json` khi khởi động.
+
+   ```sh
+   node app.cjs --retire-employee-access
+   ```
+
+4. Sau khi khởi động lại, xác nhận Admin đăng nhập được, chủ cửa hàng vào được Phiên chụp và Kho ảnh, và đường dẫn/API cũ bị từ chối. Nếu phải khôi phục, dừng tác vụ ghi và phục hồi bản sao MySQL, dữ liệu Photo Booth và phiên bản ứng dụng tương ứng trong cùng thời điểm. Migration xóa dữ liệu không hỗ trợ `migrate:rollback` tự động.

@@ -1,0 +1,317 @@
+[
+  {
+    "province": "Hà Nội",
+    "wards": [
+      {
+        "name": "Phường Hoàn Kiếm",
+        "streets": ["Phố Hàng Bài", "Phố Tràng Tiền", "Phố Đinh Tiên Hoàng", "Phố Lý Thường Kiệt", "Phố Hai Bà Trưng"]
+      },
+      {
+        "name": "Phường Ba Đình",
+        "streets": ["Đường Kim Mã", "Đường Liễu Giai", "Phố Đội Cấn", "Phố Phan Đình Phùng", "Đường Hoàng Hoa Thám"]
+      },
+      {
+        "name": "Phường Đống Đa",
+        "streets": ["Phố Thái Hà", "Phố Chùa Bộc", "Đường Láng", "Phố Tây Sơn", "Phố Xã Đàn"]
+      },
+      {
+        "name": "Phường Cầu Giấy",
+        "streets": ["Đường Cầu Giấy", "Đường Xuân Thủy", "Phố Trần Thái Tông", "Đường Hoàng Quốc Việt", "Phố Duy Tân"]
+      },
+      {
+        "name": "Phường Thanh Xuân",
+        "streets": ["Đường Nguyễn Trãi", "Đường Khuất Duy Tiến", "Phố Lê Văn Lương", "Đường Trường Chinh", "Phố Vũ Trọng Phụng"]
+      },
+      {
+        "name": "Phường Hai Bà Trưng",
+        "streets": ["Phố Bạch Mai", "Phố Phố Huế", "Đường Đại Cồ Việt", "Đường Minh Khai", "Phố Trần Khát Chân"]
+      },
+      {
+        "name": "Phường Tây Hồ",
+        "streets": ["Đường Lạc Long Quân", "Đường Âu Cơ", "Đường Xuân Diệu", "Đường Thụy Khuê", "Đường Võ Chí Công"]
+      },
+      {
+        "name": "Phường Nam Từ Liêm",
+        "streets": ["Đường Lê Đức Thọ", "Đường Phạm Hùng", "Đường Hàm Nghi", "Đường Mễ Trì", "Đường Tố Hữu"]
+      },
+      {
+        "name": "Phường Hà Đông",
+        "streets": ["Đường Quang Trung", "Đường Trần Phú", "Đường Lê Trọng Tấn", "Đường Tố Hữu", "Phố Nguyễn Khuyến"]
+      },
+      {
+        "name": "Phường Long Biên",
+        "streets": ["Đường Nguyễn Văn Cừ", "Đường Cổ Linh", "Đường Ngô Gia Tự", "Phố Ngọc Lâm", "Đường Việt Hưng"]
+      }
+    ]
+  },
+  {
+    "province": "TP. Hồ Chí Minh",
+    "wards": [
+      {
+        "name": "Phường Bến Nghé",
+        "streets": ["Đường Nguyễn Huệ", "Đường Lê Lợi", "Đường Đồng Khởi", "Đường Hai Bà Trưng", "Đường Tôn Đức Thắng"]
+      },
+      {
+        "name": "Phường Bến Thành",
+        "streets": ["Đường Lê Thánh Tôn", "Đường Lý Tự Trọng", "Đường Nguyễn Trãi", "Đường Phạm Hồng Thái", "Đường Cách Mạng Tháng 8"]
+      },
+      {
+        "name": "Phường Võ Thị Sáu",
+        "streets": ["Đường Điện Biên Phủ", "Đường Nam Kỳ Khởi Nghĩa", "Đường Pasteur", "Đường Võ Văn Tần", "Đường Nguyễn Đình Chiểu"]
+      },
+      {
+        "name": "Phường Thảo Điền",
+        "streets": ["Đường Xuân Thủy", "Đường Thảo Điền", "Đường Quốc Hương", "Đường Nguyễn Văn Hưởng", "Xa lộ Hà Nội"]
+      },
+      {
+        "name": "Phường Tân Phong",
+        "streets": ["Đường Nguyễn Văn Linh", "Đường Nguyễn Đức Cảnh", "Đường Tôn Dật Tiên", "Đường Nguyễn Hữu Thọ", "Đường Lê Văn Lương"]
+      },
+      {
+        "name": "Phường 12 (Tân Bình)",
+        "streets": ["Đường Cộng Hòa", "Đường Trường Chinh", "Đường Hoàng Hoa Thám", "Đường Út Tịch", "Đường Nguyễn Thái Bình"]
+      },
+      {
+        "name": "Phường 25 (Bình Thạnh)",
+        "streets": ["Đường Điện Biên Phủ", "Đường Nguyễn Gia Trí", "Đường Ung Văn Khiêm", "Đường Xô Viết Nghệ Tĩnh", "Đường D5"]
+      },
+      {
+        "name": "Phường 10 (Quận 10)",
+        "streets": ["Đường 3 Tháng 2", "Đường Sư Vạn Hạnh", "Đường Lý Thái Tổ", "Đường Tô Hiến Thành", "Đường Thành Thái"]
+      },
+      {
+        "name": "Phường 7 (Phú Nhuận)",
+        "streets": ["Đường Phan Xích Long", "Đường Phan Đăng Lưu", "Đường Hoàng Văn Thụ", "Đường Nguyễn Văn Trỗi", "Đường Huỳnh Văn Bánh"]
+      },
+      {
+        "name": "Phường Linh Trung",
+        "streets": ["Đường Võ Văn Ngân", "Đường Kha Vạn Cân", "Đường Hoàng Diệu 2", "Đường Đặng Văn Bi", "Quốc lộ 1A"]
+      }
+    ]
+  },
+  {
+    "province": "Đà Nẵng",
+    "wards": [
+      {
+        "name": "Phường Hải Châu",
+        "streets": ["Đường Bạch Đằng", "Đường Trần Phú", "Đường Lê Duẩn", "Đường Nguyễn Văn Linh", "Đường Hùng Vương"]
+      },
+      {
+        "name": "Phường Thạc Gián",
+        "streets": ["Đường Nguyễn Văn Linh", "Đường Hàm Nghi", "Đường Điện Biên Phủ", "Đường Lê Độ", "Đường Lý Thái Tổ"]
+      },
+      {
+        "name": "Phường An Hải Bắc",
+        "streets": ["Đường Võ Nguyên Giáp", "Đường Phạm Văn Đồng", "Đường Ngô Quyền", "Đường Nguyễn Công Trứ", "Đường Hồ Nghinh"]
+      },
+      {
+        "name": "Phường Mỹ An",
+        "streets": ["Đường Võ Nguyên Giáp", "Đường Ngũ Hành Sơn", "Đường Phan Tứ", "Đường Châu Thị Vĩnh Tế", "Đường Lê Văn Hiến"]
+      },
+      {
+        "name": "Phường Hòa Khánh Bắc",
+        "streets": ["Đường Tôn Đức Thắng", "Đường Nguyễn Lương Bằng", "Đường Âu Cơ", "Đường Ngô Văn Sở", "Đường Lạc Long Quân"]
+      }
+    ]
+  },
+  {
+    "province": "Hải Phòng",
+    "wards": [
+      {
+        "name": "Phường Hoàng Văn Thụ",
+        "streets": ["Đường Điện Biên Phủ", "Đường Trần Phú", "Đường Minh Khai", "Đường Quang Trung", "Đường Hoàng Diệu"]
+      },
+      {
+        "name": "Phường Lạch Tray",
+        "streets": ["Đường Lạch Tray", "Đường Cầu Đất", "Đường Tô Hiệu", "Đường Nguyễn Bình", "Đường Văn Cao"]
+      },
+      {
+        "name": "Phường Lê Chân",
+        "streets": ["Đường Trần Nguyên Hãn", "Đường Hai Bà Trưng", "Đường Nguyễn Đức Cảnh", "Đường Hồ Sen", "Đường Võ Nguyên Giáp"]
+      },
+      {
+        "name": "Phường Đằng Giang",
+        "streets": ["Đường Lê Hồng Phong", "Đường Văn Cao", "Đường Ngô Gia Tự", "Đường Đà Nẵng", "Đường Trung Lực"]
+      }
+    ]
+  },
+  {
+    "province": "Cần Thơ",
+    "wards": [
+      {
+        "name": "Phường Tân An",
+        "streets": ["Đường Hai Bà Trưng", "Đường Hòa Bình", "Đường Nguyễn An Ninh", "Đường Ngô Quyền", "Đường Phan Đình Phùng"]
+      },
+      {
+        "name": "Phường Xuân Khánh",
+        "streets": ["Đường 30 Tháng 4", "Đường 3 Tháng 2", "Đường Mậu Thân", "Đường Trần Hưng Đạo", "Đường Nguyễn Văn Cừ"]
+      },
+      {
+        "name": "Phường An Khánh",
+        "streets": ["Đường Nguyễn Văn Cừ nối dài", "Đường Nguyễn Văn Linh", "Đường Trần Hoàng Na", "Đường Hoàng Quốc Việt"]
+      }
+    ]
+  },
+  {
+    "province": "Huế",
+    "wards": [
+      {
+        "name": "Phường Phú Hội",
+        "streets": ["Đường Lê Lợi", "Đường Hùng Vương", "Đường Nguyễn Huệ", "Đường Bến Nghé", "Đường Phạm Ngũ Lão"]
+      },
+      {
+        "name": "Phường Vĩnh Ninh",
+        "streets": ["Đường Hai Bà Trưng", "Đường Lý Thường Kiệt", "Đường Đống Đa", "Đường Trần Thúc Nhẫn", "Đường Ngô Quyền"]
+      },
+      {
+        "name": "Phường Xuân Phú",
+        "streets": ["Đường Tố Hữu", "Đường Hoàng Lanh", "Đường Dương Văn An", "Đường Trường Chinh"]
+      }
+    ]
+  },
+  {
+    "province": "Bắc Ninh",
+    "wards": [
+      {
+        "name": "Phường Đại Phúc",
+        "streets": ["Đường Lý Thái Tổ", "Đường Nguyễn Trãi", "Đường Bình Than", "Đường Lê Thái Tổ"]
+      },
+      {
+        "name": "Phường Ninh Xá",
+        "streets": ["Đường Trần Hưng Đạo", "Đường Nguyễn Gia Thiều", "Đường Ngọc Hân Công Chúa", "Đường Lý Nhân Tông"]
+      },
+      {
+        "name": "Phường Từ Sơn",
+        "streets": ["Đường Trần Phú", "Đường Lý Thánh Tông", "Đường Minh Khai", "Đường Nguyễn Văn Cừ"]
+      }
+    ]
+  },
+  {
+    "province": "Quảng Ninh",
+    "wards": [
+      {
+        "name": "Phường Hồng Gai",
+        "streets": ["Đường Trần Quốc Nghiễn", "Đường Lê Thánh Tông", "Đường 25 Tháng 4", "Đường Nguyễn Văn Cừ"]
+      },
+      {
+        "name": "Phường Bãi Cháy",
+        "streets": ["Đường Hạ Long", "Đường Hậu Cần", "Đường Cái Dăm", "Đường Hoàng Quốc Việt"]
+      },
+      {
+        "name": "Phường Cẩm Trung",
+        "streets": ["Đường Trần Phú", "Đường Thanh Niên", "Đường Tô Hiệu"]
+      }
+    ]
+  },
+  {
+    "province": "Khánh Hòa",
+    "wards": [
+      {
+        "name": "Phường Lộc Thọ",
+        "streets": ["Đường Trần Phú", "Đường Hùng Vương", "Đường Nguyễn Thiện Thuật", "Đường Biệt Thự", "Đường Lê Thánh Tôn"]
+      },
+      {
+        "name": "Phường Tân Lập",
+        "streets": ["Đường Nguyễn Thị Minh Khai", "Đường Ngô Gia Tự", "Đường Tô Hiến Thành", "Đường Trần Nhật Duật"]
+      },
+      {
+        "name": "Phường Vĩnh Hải",
+        "streets": ["Đường 2 Tháng 4", "Đường Phạm Văn Đồng", "Đường Bắc Sơn", "Đường Mai Xuân Thưởng"]
+      }
+    ]
+  },
+  {
+    "province": "Lâm Đồng",
+    "wards": [
+      {
+        "name": "Phường 1 (Đà Lạt)",
+        "streets": ["Đường Nguyễn Thị Minh Khai", "Đường Phan Đình Phùng", "Đường Ba Tháng Hai", "Đường Tăng Bạt Hổ", "Đường Lê Đại Hành"]
+      },
+      {
+        "name": "Phường 4 (Đà Lạt)",
+        "streets": ["Đường Trần Phú", "Đường Hoàng Văn Thụ", "Đường Triệu Việt Vương", "Đường Pasteur"]
+      },
+      {
+        "name": "Phường 9 (Đà Lạt)",
+        "streets": ["Đường Quang Trung", "Đường Nguyễn Đình Chiểu", "Đường Hùng Vương", "Đường Yersin"]
+      }
+    ]
+  },
+  {
+    "province": "Bình Dương",
+    "wards": [
+      {
+        "name": "Phường Phú Cường",
+        "streets": ["Đại lộ Bình Dương", "Đường Cách Mạng Tháng 8", "Đường Yersin", "Đường Bạch Đằng"]
+      },
+      {
+        "name": "Phường Chánh Nghĩa",
+        "streets": ["Đường Ngô Gia Tự", "Đường Hoàng Văn Thụ", "Đường 30 Tháng 4", "Đường Nguyễn Tri Phương"]
+      },
+      {
+        "name": "Phường Dĩ An",
+        "streets": ["Đường Nguyễn An Ninh", "Đường Lý Thường Kiệt", "Đường Trần Hưng Đạo", "Đường Quốc lộ 1K"]
+      }
+    ]
+  },
+  {
+    "province": "Đồng Nai",
+    "wards": [
+      {
+        "name": "Phường Quyết Thắng",
+        "streets": ["Đường Hà Huy Giáp", "Đường Cách Mạng Tháng 8", "Đường 30 Tháng 4", "Đường Võ Thị Sáu"]
+      },
+      {
+        "name": "Phường Tân Mai",
+        "streets": ["Đường Phạm Văn Thuận", "Đường Đồng Khởi", "Đường Nguyễn Ái Quốc", "Đường Dương Tử Giang"]
+      },
+      {
+        "name": "Phường Long Bình",
+        "streets": ["Đường Bùi Văn Hòa", "Xa lộ Hà Nội", "Đường Điểu Xiển"]
+      }
+    ]
+  },
+  {
+    "province": "Nghệ An",
+    "wards": [
+      {
+        "name": "Phường Trường Thi",
+        "streets": ["Đường Lê Mao", "Đường Trường Thi", "Đường Nguyễn Văn Cừ", "Đường Hồ Tùng Mậu"]
+      },
+      {
+        "name": "Phường Hưng Bình",
+        "streets": ["Đường Nguyễn Thị Minh Khai", "Đường Lê Hồng Phong", "Đường Kim Đồng", "Đường Hermann Gmeiner"]
+      },
+      {
+        "name": "Phường Quang Trung",
+        "streets": ["Đường Quang Trung", "Đường Phan Chu Trinh", "Đường Đinh Công Tráng"]
+      }
+    ]
+  },
+  {
+    "province": "Thanh Hóa",
+    "wards": [
+      {
+        "name": "Phường Điện Biên",
+        "streets": ["Đại lộ Lê Lợi", "Đường Phan Chu Trinh", "Đường Trần Phú", "Đường Dương Đình Nghệ"]
+      },
+      {
+        "name": "Phường Đông Vệ",
+        "streets": ["Đường Quang Trung", "Đường Hải Thượng Lãn Ông", "Đường Lê Hoàn", "Đường Nguyễn Trãi"]
+      }
+    ]
+  },
+  {
+    "province": "Bà Rịa - Vũng Tàu",
+    "wards": [
+      {
+        "name": "Phường 1 (Vũng Tàu)",
+        "streets": ["Đường Quang Trung", "Đường Hạ Long", "Đường Trần Hưng Đạo", "Đường Bacu"]
+      },
+      {
+        "name": "Phường Thắng Tam",
+        "streets": ["Đường Thùy Vân", "Đường Hoàng Hoa Thám", "Đường Võ Thị Sáu", "Đường Phan Chu Trinh"]
+      }
+    ]
+  }
+]

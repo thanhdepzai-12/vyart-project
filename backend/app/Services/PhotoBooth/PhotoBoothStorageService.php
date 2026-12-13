@@ -11,6 +11,10 @@ use Throwable;
 
 class PhotoBoothStorageService
 {
+    private const WEBSITE_R2_PREFIX = 'photobooth/website-results';
+
+    public function __construct(private readonly PhotoImageCodec $codec) {}
+
     public function publicDiskName(): string
     {
         return (string) config('photobooth.disks.public', 'r2_public');
@@ -19,6 +23,13 @@ class PhotoBoothStorageService
     public function privateDiskName(): string
     {
         return (string) config('photobooth.disks.private', 'r2_private');
+    }
+
+    private function diskForResult(string $objectKey): string
+    {
+        return str_starts_with($objectKey, self::WEBSITE_R2_PREFIX.'/')
+            ? 'r2_desktop_photos'
+            : $this->privateDiskName();
     }
 
     /**
@@ -139,13 +150,9 @@ class PhotoBoothStorageService
         }
 
         $mime = (string) ($imageInfo['mime'] ?? '');
-        $ext = match ($mime) {
-            'image/png' => 'png',
-            'image/jpeg' => 'jpg',
-            default => throw ValidationException::withMessages([
-                'photo' => ['Ảnh kết quả chỉ hỗ trợ định dạng PNG hoặc JPEG.'],
-            ]),
-        };
+        if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
+            throw ValidationException::withMessages(['photo' => ['Ảnh kết quả chỉ hỗ trợ định dạng PNG hoặc JPEG.']]);
+        }
 
         $width = (int) $imageInfo[0];
         $height = (int) $imageInfo[1];
@@ -158,27 +165,47 @@ class PhotoBoothStorageService
             ]);
         }
 
-        $prefix = trim((string) config('photobooth.paths.results', 'photobooth/results'), '/');
-        $filename = Str::uuid()->toString().'.'.$ext;
+        $prefix = config('photobooth.disks.new_results_on_desktop_r2')
+            ? self::WEBSITE_R2_PREFIX
+            : trim((string) config('photobooth.paths.results', 'photobooth/results'), '/');
+        $filename = Str::uuid()->toString().'.webp';
 
-        $stored = Storage::disk($this->privateDiskName())->putFileAs(
-            $prefix,
-            $file,
-            $filename,
-            ['visibility' => 'private', 'ContentType' => $mime],
-        );
-
-        if ($stored === false) {
-            throw new \RuntimeException('Không thể lưu ảnh vào kho lưu trữ riêng tư.');
+        $source = file_get_contents($realPath);
+        abort_if($source === false, 422, 'Không thể đọc nội dung ảnh.');
+        $webp = $this->codec->losslessWebP($source);
+        $thumbnail = $this->codec->thumbnail($source);
+        $objectKey = $prefix.'/'.$filename;
+        $options = ['visibility' => 'private', 'ContentType' => 'image/webp'];
+        $disk = Storage::disk($this->diskForResult($objectKey));
+        try {
+            abort_unless($disk->put($objectKey, $webp, $options)
+                && $disk->put($this->resultThumbnailKey($objectKey), $thumbnail, $options),
+                503, 'Không thể lưu ảnh vào kho lưu trữ riêng tư.');
+        } catch (Throwable $error) {
+            $this->deletePrivate($objectKey);
+            throw $error;
         }
 
         return [
-            'object_key' => $prefix.'/'.$filename,
-            'mime_type' => $mime,
-            'file_size' => (int) $file->getSize(),
+            'object_key' => $objectKey,
+            'mime_type' => 'image/webp',
+            'file_size' => strlen($webp),
             'width' => $width,
             'height' => $height,
         ];
+    }
+
+    public function resultThumbnailKey(string $objectKey): ?string
+    {
+        return str_ends_with($objectKey, '.webp') ? dirname($objectKey).'/thumbnails/'.basename($objectKey) : null;
+    }
+
+    public function exportPrivatePhoto(string $objectKey, string $format): string
+    {
+        $source = Storage::disk($this->diskForResult($objectKey))->get($objectKey);
+        abort_if($source === null, 404, 'Không tìm thấy ảnh.');
+
+        return $this->codec->export($source, $format);
     }
 
     public function publicUrl(?string $objectKey): ?string
@@ -197,7 +224,7 @@ class PhotoBoothStorageService
 
     public function temporaryPrivateUrl(string $objectKey, int $ttlMinutes = 15, ?string $downloadName = null): string
     {
-        $disk = Storage::disk($this->privateDiskName());
+        $disk = Storage::disk($this->diskForResult($objectKey));
         $expiresAt = Carbon::now()->addMinutes(max(1, min(60, $ttlMinutes)));
         $options = [];
         if ($downloadName) {
@@ -230,7 +257,7 @@ class PhotoBoothStorageService
             return;
         }
         try {
-            Storage::disk($this->privateDiskName())->delete($objectKey);
+            Storage::disk($this->diskForResult($objectKey))->delete(array_filter([$objectKey, $this->resultThumbnailKey($objectKey)]));
         } catch (Throwable) {
             // Swallow cleanup failure
         }

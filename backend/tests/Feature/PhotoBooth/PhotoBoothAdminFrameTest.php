@@ -5,8 +5,6 @@ namespace Tests\Feature\PhotoBooth;
 use App\Enums\UserRole;
 use App\Models\PhotoBoothFrameCategory;
 use App\Models\User;
-use App\Repositories\AdminDashboard\StaffPermissionRepository;
-use Database\Seeders\PermissionSeeder;
 use Database\Seeders\PhotoBoothSeeder;
 use Database\Seeders\PhotoBoothThemeFrameSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -193,10 +191,9 @@ class PhotoBoothAdminFrameTest extends TestCase
         $this->deleteJson("/api/v1/admin/photobooth/categories/{$newCatId}")->assertNoContent();
     }
 
-    public function test_role_authorization_blocks_customers_and_restricts_staff_from_delete_and_settings(): void
+    public function test_photo_booth_admin_requires_an_admin_account(): void
     {
         $customer = $this->createUser(UserRole::Customer);
-        $staff = $this->createUser(UserRole::Staff);
         $admin = $this->createUser(UserRole::Admin);
         $category = PhotoBoothFrameCategory::query()->firstOrFail();
 
@@ -213,17 +210,6 @@ class PhotoBoothAdminFrameTest extends TestCase
         Sanctum::actingAs($customer);
         $this->getJson('/api/v1/admin/photobooth/frames')->assertForbidden();
         $this->getJson('/api/v1/admin/photobooth/statistics')->assertForbidden();
-        $this->putJson('/api/v1/admin/photobooth/settings', ['max_frame_size_mb' => 20])->assertForbidden();
-
-        // Staff requires an explicit Photo Booth permission.
-        $this->seed(PermissionSeeder::class);
-        Sanctum::actingAs($staff);
-        $this->getJson('/api/v1/admin/photobooth/frames')->assertForbidden();
-        app(StaffPermissionRepository::class)
-            ->syncUserPermissions($staff, ['photobooth.manage'], $admin->id);
-        $this->getJson('/api/v1/admin/photobooth/frames')->assertOk();
-        $this->getJson('/api/v1/admin/photobooth/statistics')->assertOk();
-        $this->deleteJson("/api/v1/admin/photobooth/frames/{$frameId}")->assertForbidden();
         $this->putJson('/api/v1/admin/photobooth/settings', ['max_frame_size_mb' => 20])->assertForbidden();
 
         // Admin can update settings and soft-delete frame
