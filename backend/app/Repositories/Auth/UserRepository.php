@@ -63,7 +63,6 @@ class UserRepository
 
     public function revokeSessions(User $user, ?string $keepId = null): void
     {
-        $user->tokens()->delete();
         if (config('session.driver') === 'database') {
             $sessions = DB::connection(config('session.connection'))->table(config('session.table'))
                 ->where('user_id', $user->id);

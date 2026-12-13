@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\User as OAuthUser;
@@ -50,7 +50,6 @@ class IdentityTest extends TestCase
         Notification::fake();
         $user = User::factory()->create(['password_configured' => false]);
         $other = User::factory()->create();
-        $user->createToken('old-session');
         $this->postJson('/api/v1/auth/forgot-password', ['email' => 'unknown@example.test'])->assertNoContent();
         Notification::assertNothingSent();
         $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])->assertNoContent();
@@ -75,15 +74,19 @@ class IdentityTest extends TestCase
         $this->postJson('/api/v1/auth/reset-password', $body)->assertUnprocessable();
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
         $this->assertTrue($user->password_configured);
-        $this->assertCount(0, $user->tokens);
     }
 
     public function test_rejected_password_confirmation_keeps_the_existing_password_and_reset_token(): void
     {
+        Notification::fake();
         $user = User::factory()->create();
         $originalHash = $user->password;
+        $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])->assertNoContent();
+        $code = Notification::sent($user, PasswordResetCodeNotification::class)->sole()->code;
+        $token = $this->postJson('/api/v1/auth/verify-password-reset-code', ['email' => $user->email, 'code' => $code])
+            ->assertOk()->json('data.token');
         $body = [
-            'email' => $user->email, 'token' => Password::broker()->createToken($user),
+            'email' => $user->email, 'token' => $token,
             'password' => 'replacement-password', 'password_confirmation' => 'not-matching',
         ];
         $this->postJson('/api/v1/auth/reset-password', $body)
@@ -117,13 +120,18 @@ class IdentityTest extends TestCase
         $this->postJson($verify, $email + ['code' => $next])->assertUnprocessable();
     }
 
-    public function test_previously_sent_password_reset_links_still_work(): void
+    public function test_dropped_auth_tables_do_not_break_sanctum_or_password_reset_checks(): void
     {
+        foreach (['password_reset_tokens', 'personal_access_tokens', 'jobs', 'job_batches', 'failed_jobs', 'rental_orders', 'rental_events'] as $table) {
+            $this->assertFalse(Schema::hasTable($table), "Expected unused table {$table} to be dropped.");
+        }
+
+        $this->withToken('1|invalid-stale-bearer-token')->getJson('/api/v1/profile')->assertUnauthorized();
         $user = User::factory()->create();
-        $token = Password::createToken($user);
-        $body = ['email' => $user->email, 'token' => $token, 'password' => 'new-password', 'password_confirmation' => 'new-password'];
-        $this->postJson('/api/v1/auth/reset-password', $body)->assertNoContent();
-        $this->postJson('/api/v1/auth/reset-password', $body)->assertUnprocessable();
+        $this->postJson('/api/v1/auth/reset-password', [
+            'email' => $user->email, 'token' => 'legacy-link-token',
+            'password' => 'new-password', 'password_confirmation' => 'new-password',
+        ])->assertUnprocessable()->assertJsonValidationErrors('token');
     }
 
     public function test_google_callback_uses_verified_provider_identity(): void
@@ -296,7 +304,6 @@ class IdentityTest extends TestCase
         $root = User::factory()->create(['role' => UserRole::Admin, 'root_admin' => true]);
         $admin = User::factory()->create(['role' => UserRole::Admin]);
         $customer = User::factory()->create();
-        $customer->createToken('previous-device');
         $path = '/api/v1/admin/users/'.$customer->id.'/admin';
 
         $this->putJson($path)->assertUnauthorized();
@@ -313,6 +320,5 @@ class IdentityTest extends TestCase
         $this->putJson($path)->assertOk();
         $this->assertDatabaseCount('audit_logs', 1);
         $this->assertDatabaseHas('audit_logs', ['action' => 'users.admin_granted', 'actor_id' => $root->id]);
-        $this->assertCount(0, $customer->tokens);
     }
 }

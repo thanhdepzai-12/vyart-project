@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../state/AuthContext';
 import { useShop } from '../state/ShopContext';
@@ -18,7 +18,7 @@ export default function Layout({ showHeader = true, showFooter = true }) {
   const canDownloadInstaller = useDesktopInstaller();
   const [scrolled, setScrolled] = useState(false);
   const [pendingRemove, setPendingRemove] = useState(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setDrawer(null);
     setPendingRemove(null);
   }, [location.pathname, location.search, setDrawer]);

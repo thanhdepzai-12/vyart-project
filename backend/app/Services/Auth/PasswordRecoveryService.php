@@ -9,7 +9,6 @@ use App\Repositories\Auth\UserRepository;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -19,8 +18,11 @@ use function Illuminate\Support\defer;
 class PasswordRecoveryService
 {
     private const CODE_MINUTES = 10;
+
     private const RESEND_SECONDS = 60;
+
     private const MAX_ATTEMPTS = 5;
+
     private const TOKEN_PREFIX = 'otp_';
 
     public function __construct(
@@ -99,9 +101,9 @@ class PasswordRecoveryService
             $record = $this->codes->find($user);
             $token = $data['token'];
             $valid = str_starts_with($token, self::TOKEN_PREFIX)
-                ? $record?->token_hash && $record->expires_at->isFuture()
-                    && hash_equals($record->token_hash, $this->digest($user, 'token', $token))
-                : Password::tokenExists($user, $token);
+                && $record?->token_hash
+                && $record->expires_at->isFuture()
+                && hash_equals($record->token_hash, $this->digest($user, 'token', $token));
             if (! $valid) {
                 return null;
             }
@@ -113,7 +115,6 @@ class PasswordRecoveryService
             ]);
             $this->users->revokeSessions($user);
             $record?->delete();
-            Password::deleteToken($user);
 
             return $user;
         }, 3);

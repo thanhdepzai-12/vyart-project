@@ -30,8 +30,6 @@ export function readPublicResource(path) {
       publicReads.set(path, {
         response: persisted.response,
         updatedAt: persisted.updatedAt,
-        version: persisted.version || persisted.response?.catalog_version || null,
-        fromPersistent: true,
         request: null,
       });
       return persisted.response;
@@ -42,19 +40,16 @@ export function readPublicResource(path) {
 
 export function writePublicResource(path, response) {
   if (!isPublicResource(path) || !response) return;
-  const version = response?.catalog_version || null;
   if (publicReads.size >= 60 && !publicReads.has(path)) {
     publicReads.delete(publicReads.keys().next().value);
   }
   publicReads.set(path, {
     response,
     updatedAt: Date.now(),
-    version,
-    fromPersistent: false,
     request: null,
   });
   if (isCatalogResource(path)) {
-    writePersistedCatalog(path, response, version);
+    writePersistedCatalog(path, response);
   }
 }
 
@@ -92,10 +87,8 @@ export function requestPublicResource(path, { force = false } = {}) {
     .then((response) => {
       entry.response = response;
       entry.updatedAt = Date.now();
-      entry.version = response?.catalog_version || null;
-      entry.fromPersistent = false;
       if (isCatalogResource(path)) {
-        writePersistedCatalog(path, response, entry.version);
+        writePersistedCatalog(path, response);
       }
       return response;
     })

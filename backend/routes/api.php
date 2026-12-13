@@ -8,7 +8,6 @@ Route::prefix('v1')->group(function (): void {
     Route::get('categories', [CategoryController::class, 'index'])->name('api.v1.categories.index');
     require __DIR__.'/catalog.php';
     require __DIR__.'/sales.php';
-    require __DIR__.'/rentals.php';
     require __DIR__.'/software.php';
     require __DIR__.'/sepay.php';
 

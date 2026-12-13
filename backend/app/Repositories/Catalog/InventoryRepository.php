@@ -48,7 +48,6 @@ class InventoryRepository
     public function availableForSale(int $productId, int $quantity): Collection
     {
         return InventoryUnit::query()->where('product_id', $productId)->where('status', 'available')
-            ->whereDoesntHave('rentals', fn ($rentals) => $rentals->blocksInventory())
             ->orderBy('id')->limit($quantity)->lockForUpdate()->get();
     }
 

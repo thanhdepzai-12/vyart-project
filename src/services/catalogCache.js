@@ -143,9 +143,9 @@ export function readPersistedCatalog(path) {
   return entry;
 }
 
-export function writePersistedCatalog(path, response, version = null) {
+export function writePersistedCatalog(path, response) {
   if (!isCatalogResource(path) || !response) return;
-  const resolvedVersion = version || response.catalog_version || null;
+  const resolvedVersion = response.catalog_version || null;
   const envelope = readEnvelope();
   envelope.entries[path] = {
     response,

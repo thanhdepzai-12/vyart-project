@@ -56,7 +56,7 @@ function TagBarcode({ code }) {
   );
 }
 
-export const ProductCard = memo(function ProductCard({
+const ProductCard = memo(function ProductCard({
   item,
   meta = false,
   spotlight = 'spotlight',
@@ -171,7 +171,7 @@ export const ProductCard = memo(function ProductCard({
   );
 });
 
-export function ProductShelfWall({
+function ProductShelfWall({
   items,
   meta = false,
   featured = false,
