@@ -12,6 +12,7 @@ use App\Models\SoftwarePurchase;
 use App\Models\User;
 use Database\Seeders\AdminDashboardSeeder;
 use Database\Seeders\PhotoBoothDesktopSeeder;
+use Database\Seeders\VyartCatalogImportSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -129,6 +130,84 @@ class CommerceTest extends TestCase
         $this->get(parse_url($uploaded->json('data.img'), PHP_URL_PATH))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/webp');
+    }
+
+    public function test_product_creation_auto_generates_unique_sku_and_slug_and_shows_immediately_on_storefront(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $categoryId = Product::factory()->create(['is_active' => true, 'stock' => 2])->category_id;
+
+        // Warm public storefront catalog cache first
+        $this->getJson('/api/v1/products?sort=latest')->assertOk();
+
+        $payload = [
+            'name' => 'Máy ảnh Sony Alpha A7 IV',
+            'category_id' => $categoryId,
+            'sale_price' => 49990000,
+            'stock' => 3,
+            'is_active' => true,
+            'is_featured' => true,
+        ];
+
+        $first = $this->actingAs($admin)->postJson('/api/v1/admin/products', $payload)->assertCreated();
+        $this->assertSame('may-anh-sony-alpha-a7-iv', $first->json('data.slug'));
+        $this->assertStringStartsWith('VY-', (string) $first->json('data.sku'));
+        $this->assertSame(3, $first->json('data.stock'));
+        $this->assertFalse($first->json('data.isOutOfStock'));
+
+        // Creating a second product with the exact same name must still auto-generate a unique slug and SKU
+        $second = $this->actingAs($admin)->postJson('/api/v1/admin/products', $payload)->assertCreated();
+        $this->assertSame('may-anh-sony-alpha-a7-iv-2', $second->json('data.slug'));
+        $this->assertNotSame($first->json('data.sku'), $second->json('data.sku'));
+
+        // Storefront cache must invalidate immediately and return the newly created product at the top
+        $this->getJson('/api/v1/products?sort=latest')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $second->json('data.id'))
+            ->assertJsonPath('data.1.id', $first->json('data.id'));
+
+        // Initial stock movement must be recorded in inventory history
+        $this->actingAs($admin)
+            ->getJson('/api/v1/admin/products/'.$first->json('data.id').'/stock')
+            ->assertOk()
+            ->assertJsonPath('data.0.delta', 3)
+            ->assertJsonPath('data.0.stock_after', 3);
+    }
+
+    public function test_vyart_catalog_import_seeder_replaces_old_products_safely_even_with_existing_orders(): void
+    {
+        $buyer = User::factory()->create();
+        $orderedOld = Product::factory()->create(['name' => 'Legacy Ordered Camera', 'stock' => 5, 'sale_price' => 1000000]);
+        $unreferencedOld = Product::factory()->create(['name' => 'Legacy Unreferenced Camera', 'stock' => 2, 'sale_price' => 2000000]);
+
+        $order = Order::query()->create([
+            'user_id' => $buyer->id,
+            'checkout_key' => (string) Str::uuid(),
+            'code' => 'MFC-OLD-1',
+            'status' => 'completed',
+            'total_amount' => 1000000,
+            'customer_info' => ['name' => 'Test'],
+        ]);
+        $order->items()->create([
+            'product_id' => $orderedOld->id,
+            'title' => $orderedOld->name,
+            'collection_type' => 'products',
+            'unit_price' => 1000000,
+            'quantity' => 1,
+        ]);
+
+        $this->seed(VyartCatalogImportSeeder::class);
+
+        $this->assertDatabaseMissing('products', ['id' => $unreferencedOld->id]);
+        $this->assertSoftDeleted('products', ['id' => $orderedOld->id]);
+        $this->assertSame(40, Product::query()->count());
+        $this->assertSame(1, $order->items()->count());
+
+        $cameras = $this->getJson('/api/v1/products?type=products&per_page=50')->assertOk();
+        $accessories = $this->getJson('/api/v1/products?type=accessories&per_page=50')->assertOk();
+        $this->assertSame(18, $cameras->json('meta.total'));
+        $this->assertSame(22, $accessories->json('meta.total'));
+        $this->assertGreaterThan(0, $cameras->json('data.0.availableStock'));
     }
 
     public function test_checkout_checks_price_locks_stock_deduplicates_and_restores_on_cancellation(): void

@@ -9,6 +9,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ProductService
@@ -34,13 +35,26 @@ class ProductService
         return $this->products->admin($id);
     }
 
-    public function create(array $data, ?UploadedFile $image = null): Product
+    public function create(array $data, ?UploadedFile $image = null, ?int $actorId = null): Product
     {
+        $initialStock = isset($data['stock']) ? max(0, (int) $data['stock']) : 0;
+        $data['stock'] = $initialStock;
+
+        if (empty($data['slug'])) {
+            $data['slug'] = $this->generateUniqueSlug((string) ($data['name'] ?? ''));
+        }
+        if (empty($data['sku'])) {
+            $data['sku'] = $this->generateUniqueSku((string) ($data['name'] ?? ''), (string) $data['slug']);
+        }
+
         $keys = $image ? $this->images->store($image) : [];
         $created = false;
         try {
-            $product = DB::transaction(function () use ($data, $keys): Product {
+            $product = DB::transaction(function () use ($data, $keys, $initialStock, $actorId): Product {
                 $product = $this->products->create($data);
+                if ($initialStock > 0) {
+                    $this->inventory->movement($product, $actorId, $initialStock, 'Tồn kho ban đầu khi tạo sản phẩm');
+                }
                 if ($keys) {
                     $this->products->addImage($product, $keys, true);
                     $product->load('images');
@@ -58,6 +72,38 @@ class ProductService
                 $this->images->remove($keys);
             }
         }
+    }
+
+    private function generateUniqueSlug(string $name): string
+    {
+        $base = Str::limit(Str::slug($name), 175, '');
+        $base = trim($base, '-');
+        if ($base === '') {
+            $base = 'san-pham';
+        }
+
+        $candidate = $base;
+        $suffix = 2;
+        while (Product::withTrashed()->where('slug', $candidate)->exists()) {
+            $candidate = $suffix <= 10
+                ? $base.'-'.$suffix
+                : $base.'-'.Str::lower(Str::random(6));
+            $suffix++;
+        }
+
+        return $candidate;
+    }
+
+    private function generateUniqueSku(string $name, string $slug): string
+    {
+        $token = strtoupper(preg_replace('/[^a-zA-Z0-9]+/', '', $slug !== '' ? $slug : Str::ascii($name)) ?? '');
+        $prefix = substr($token !== '' ? $token : 'SP', 0, 10);
+
+        do {
+            $candidate = 'VY-'.$prefix.'-'.strtoupper(Str::random(4));
+        } while (Product::withTrashed()->where('sku', $candidate)->exists());
+
+        return $candidate;
     }
 
     public function update(int $id, array $data): Product

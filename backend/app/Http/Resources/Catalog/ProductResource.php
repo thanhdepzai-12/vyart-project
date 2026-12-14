@@ -32,6 +32,7 @@ class ProductResource extends JsonResource
             'condition' => $this->condition,
             'isBestSeller' => $this->is_featured,
             'isOutOfStock' => ! $this->is_active || $this->stock < 1 || $this->sale_price === null,
+            'availableStock' => ($this->is_active && $this->sale_price !== null) ? max(0, (int) $this->stock) : 0,
             'is_active' => $this->is_active,
             'purchases' => $this->sold_count,
             'specifications' => $this->specifications,

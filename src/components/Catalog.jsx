@@ -223,7 +223,7 @@ function ProductShelfWall({
 }
 
 export function FeaturedCameras() {
-  const { items, loading, error } = useStoreProducts('products', { sort: 'bestseller' });
+  const { items, loading, error } = useStoreProducts('products', { sort: 'latest' });
   if (loading) return <Loader text="Đang tải máy ảnh…" />;
   if (error) return <ErrorMessage error={error} />;
   const best = items.filter((item) => item.isBestSeller);
@@ -232,7 +232,7 @@ export function FeaturedCameras() {
   return <ProductShelfWall items={featured} featured />;
 }
 export function FeaturedAccessories() {
-  const { items, loading, error } = useStoreProducts('accessories', { sort: 'bestseller' });
+  const { items, loading, error } = useStoreProducts('accessories', { sort: 'latest' });
   const best = items.filter((item) => item.isBestSeller);
   const featured = (best.length ? best : items).slice(0, 6);
   return (
