@@ -17,6 +17,12 @@ function matchesType(file, accept) {
   });
 }
 
+function isImageFile(file) {
+  if (!file) return false;
+  if (typeof file.type === 'string' && file.type.startsWith('image/')) return true;
+  return /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file.name || '');
+}
+
 export default function FileUpload({
   label,
   name,
@@ -32,8 +38,25 @@ export default function FileUpload({
   const id = useId();
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    if (
+      !isImageFile(file) ||
+      typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function'
+    ) {
+      setPreviewUrl(null);
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setPreviewUrl(objectUrl);
+    return () => {
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(objectUrl);
+    };
+  }, [file]);
 
   useEffect(() => {
     const form = inputRef.current?.form;
@@ -125,8 +148,20 @@ export default function FileUpload({
       )}
       {file && (
         <div className="mfc-file-upload-selection">
-          <span className="mfc-file-upload-badge" aria-hidden="true">
-            {icon}
+          <span
+            className={`mfc-file-upload-badge${previewUrl ? ' has-preview' : ''}`}
+            aria-hidden={!previewUrl || undefined}
+          >
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt={`Xem trước ${file.name}`}
+                className="mfc-file-upload-thumb"
+                onError={() => setPreviewUrl(null)}
+              />
+            ) : (
+              icon
+            )}
           </span>
           <div role="status">
             <strong>{file.name}</strong>

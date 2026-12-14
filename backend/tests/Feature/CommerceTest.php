@@ -78,6 +78,59 @@ class CommerceTest extends TestCase
         $this->getJson('/api/v1/products?sort=price-asc')->assertJsonPath('data.0.id', (string) $product->id);
     }
 
+    public function test_product_image_upload_falls_back_to_local_public_storage_when_r2_keys_are_missing(): void
+    {
+        Storage::forgetDisk('r2_public');
+        config([
+            'filesystems.disks.r2_public.key' => null,
+            'filesystems.disks.r2_public.secret' => null,
+            'filesystems.disks.r2_public.bucket' => 'myfcam-product-images',
+            'filesystems.disks.r2_public.endpoint' => 'https://example.r2.cloudflarestorage.com',
+        ]);
+        $publicDisk = Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $category = Product::factory()->create()->category_id;
+        $data = [
+            'name' => 'Camera local fallback',
+            'slug' => 'camera-local-fallback',
+            'sku' => 'CAM-LOCAL-FB',
+            'category_id' => $category,
+            'sale_price' => 2500000,
+            'is_active' => '1',
+        ];
+
+        $created = $this->actingAs($admin)
+            ->post('/api/v1/admin/products', $data + ['image' => UploadedFile::fake()->image('camera.jpg', 900, 600)], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        $keys = $publicDisk->allFiles('local/products/webp');
+        $this->assertCount(2, $keys);
+
+        $cardUrl = $created->json('data.img');
+        $detailUrl = $created->json('data.detail_img');
+        $this->assertStringContainsString('/api/v1/media/products/', $cardUrl);
+        $this->assertStringEndsWith('-card.webp', $cardUrl);
+        $this->assertStringEndsWith('-detail.webp', $detailUrl);
+
+        $this->get(parse_url($cardUrl, PHP_URL_PATH))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/webp');
+
+        $productId = $created->json('data.id');
+        $uploaded = $this->actingAs($admin)
+            ->post('/api/v1/admin/products/'.$productId.'/images', [
+                'image' => UploadedFile::fake()->image('second.png', 1200, 800),
+                'primary' => '1',
+            ], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $this->assertCount(4, $publicDisk->allFiles('local/products/webp'));
+        $this->get(parse_url($uploaded->json('data.img'), PHP_URL_PATH))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/webp');
+    }
+
     public function test_checkout_checks_price_locks_stock_deduplicates_and_restores_on_cancellation(): void
     {
         $first = User::factory()->create();

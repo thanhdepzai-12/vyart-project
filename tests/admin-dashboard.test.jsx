@@ -622,12 +622,35 @@ describe('Phase 8 Admin Dashboard panels', () => {
     const fileInput = within(dialog).getByLabelText('Ảnh sản phẩm');
     const file = new File(['img'], 'camera.webp', { type: 'image/webp' });
     expect(fileInput.multiple).toBe(false);
-    const zone = fileInput.closest('.mfc-file-upload-zone');
-    fireEvent.drop(zone, { dataTransfer: { files: [file, new File(['img'], 'lens.webp', { type: 'image/webp' })] } });
-    expect(within(dialog).getByText('Chỉ chọn một tệp trong mỗi lần tải lên.')).toBeTruthy();
-    fireEvent.change(fileInput, { target: { files: [file] } });
-    expect(within(dialog).getByText('camera.webp')).toBeTruthy();
-    fireEvent.submit(fileInput.closest('form'));
+    expect(within(dialog).getByLabelText('Hiển thị').closest('.mfc-sw-check')).toBeTruthy();
+    expect(within(dialog).getByLabelText('Nổi bật').closest('.mfc-sw-check')).toBeTruthy();
+    expect(
+      within(dialog).getByLabelText('Dùng làm ảnh đại diện').closest('.mfc-sw-check'),
+    ).toBeTruthy();
+
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    const createUrlSpy = vi.fn(() => 'blob:mock-camera-preview');
+    const revokeUrlSpy = vi.fn();
+    URL.createObjectURL = createUrlSpy;
+    URL.revokeObjectURL = revokeUrlSpy;
+
+    try {
+      const zone = fileInput.closest('.mfc-file-upload-zone');
+      fireEvent.drop(zone, {
+        dataTransfer: { files: [file, new File(['img'], 'lens.webp', { type: 'image/webp' })] },
+      });
+      expect(within(dialog).getByText('Chỉ chọn một tệp trong mỗi lần tải lên.')).toBeTruthy();
+      fireEvent.change(fileInput, { target: { files: [file] } });
+      expect(within(dialog).getByText('camera.webp')).toBeTruthy();
+      const previewImg = within(dialog).getByAltText('Xem trước camera.webp');
+      expect(previewImg.getAttribute('src')).toBe('blob:mock-camera-preview');
+      expect(previewImg.closest('.mfc-file-upload-badge.has-preview')).toBeTruthy();
+      fireEvent.submit(fileInput.closest('form'));
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
 
     await waitFor(() => expect(resolveReload).toBeDefined());
     // While product.reload() is in flight, the input MUST stay mounted with the draft text intact

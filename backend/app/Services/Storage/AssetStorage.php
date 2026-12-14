@@ -25,23 +25,58 @@ class AssetStorage
 
     public function remove(string $key, bool $private = false, ?string $disk = null): void
     {
-        Storage::disk($disk ?? $this->disk($private))->delete($key);
-    }
+        if ($disk === null && ! $private && str_starts_with($key, 'local/')) {
+            Storage::disk('public')->delete($key);
 
-    public function storePublicWebp(string $key, string $contents): void
-    {
-        $disk = Storage::disk($this->disk(false));
-        $config = $disk->getConfig();
-        if ($disk instanceof AwsS3V3Adapter && (empty($config['key']) || empty($config['secret']))) {
-            abort(503, 'Kho ảnh sản phẩm chưa có khóa ghi Cloudflare R2.');
+            return;
         }
 
+        $targetDisk = Storage::disk($disk ?? $this->disk($private));
+        if ($targetDisk instanceof AwsS3V3Adapter) {
+            $config = $targetDisk->getConfig();
+            if (empty($config['key']) || empty($config['secret'])) {
+                return;
+            }
+        }
+
+        $targetDisk->delete($key);
+    }
+
+    public function storePublicWebp(string $key, string $contents): string
+    {
+        if (! $this->canWritePublicR2()) {
+            $localKey = str_starts_with($key, 'local/') ? $key : 'local/'.ltrim($key, '/');
+            if (! Storage::disk('public')->put($localKey, $contents)) {
+                throw new RuntimeException('Không thể lưu ảnh WebP vào kho cục bộ. Vui lòng thử lại.');
+            }
+
+            return $localKey;
+        }
+
+        $disk = Storage::disk($this->disk(false));
         if (! $disk->put($key, $contents, [
             'ContentType' => 'image/webp',
             'CacheControl' => 'public, max-age=31536000, immutable',
         ])) {
             throw new RuntimeException('Không thể lưu ảnh WebP. Vui lòng thử lại.');
         }
+
+        return $key;
+    }
+
+    private function canWritePublicR2(): bool
+    {
+        $disk = Storage::disk($this->disk(false));
+        if (! ($disk instanceof AwsS3V3Adapter)) {
+            return true;
+        }
+
+        $config = $disk->getConfig();
+
+        return ! empty($config['key'])
+            && ! empty($config['secret'])
+            && ! empty($config['bucket'])
+            && ! empty($config['endpoint']);
     }
 
     public function temporaryUrl(string $key, ?string $filename = null): string
