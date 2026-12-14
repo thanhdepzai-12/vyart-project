@@ -151,68 +151,110 @@ export default function UsersPanel({ ordersResource, exportUsers, exporting, can
         </div>
       )}
       {selected && !confirmingGrant && (
-        <Overlay title="Hồ sơ người dùng" className="dash-dialog" close={() => setSelected(null)}>
-          <div className="dash-user-profile">
-            <span className="dash-avatar large">
-              {(selected.email || '?').slice(0, 1).toUpperCase()}
-            </span>
-            <h3>{selected.displayName || selected.fullName || selected.email}</h3>
-            <p>{selected.email}</p>
-          </div>
-          <dl className="dash-details">
-            <dt>ID</dt>
-            <dd className="dash-wrap">{selected.id}</dd>
-            <dt>Vai trò</dt>
-            <dd>{roleLabel(selected)}</dd>
-            <dt>Ngày tham gia</dt>
-            <dd>{formatDate(selected.createdAt)}</dd>
-          </dl>
-          {canGrantAdmin && selected.role !== 'admin' && !selected.disabled && (
-            <button
-              type="button"
-              className="dash-button secondary"
-              onClick={() => setConfirmingGrant(true)}
-            >
-              <Icon name="user-shield" /> Cấp quyền Admin
-            </button>
-          )}
-          <h4 className="dash-section-title">Đơn hàng của người dùng</h4>
-          {ordersResource.loading ? (
-            <Loader />
-          ) : ordersResource.error ? (
-            <ErrorMessage error={ordersResource.error} />
-          ) : (
-            <>
-              <div className="dash-user-stats">
-                <span>
-                  <b>{history.length}</b> đơn hàng
+        <Overlay
+          title="Hồ sơ người dùng"
+          className="dash-dialog dash-user-dialog"
+          close={() => setSelected(null)}
+        >
+          <div className="mfc-usr-modal">
+            <section className="mfc-usr-hero" aria-label="Thông tin tài khoản">
+              <div className="mfc-usr-identity">
+                <span className="dash-avatar mfc-usr-avatar">
+                  {(selected.displayName || selected.fullName || selected.email || '?')
+                    .slice(0, 1)
+                    .toUpperCase()}
                 </span>
-                <span>
-                  <b>
-                    {currency(
-                      history
-                        .filter((order) => order.status === 'completed')
-                        .reduce((sum, order) => sum + Number(order.totalAmount || 0), 0),
-                    )}
-                  </b>{' '}
-                  đã hoàn tất
-                </span>
+                <div className="mfc-usr-identity-copy">
+                  <div className="mfc-usr-name-row">
+                    <h3>{selected.displayName || selected.fullName || selected.email}</h3>
+                    <span className={`dash-badge ${selected.role === 'admin' ? 'gold' : 'neutral'}`}>
+                      <Icon name={selected.role === 'admin' ? 'user-shield' : 'user'} />
+                      {roleLabel(selected)}
+                    </span>
+                  </div>
+                  <p className="mfc-usr-email">{selected.email}</p>
+                </div>
               </div>
-              {!history.length ? (
-                <p className="dash-muted">Chưa có đơn hàng.</p>
+              {canGrantAdmin && selected.role !== 'admin' && !selected.disabled && (
+                <button
+                  type="button"
+                  className="dash-button secondary mfc-usr-grant-btn"
+                  onClick={() => setConfirmingGrant(true)}
+                >
+                  <Icon name="user-shield" /> Cấp quyền Admin
+                </button>
+              )}
+            </section>
+
+            <dl className="mfc-usr-meta-grid">
+              <div className="mfc-usr-meta-item">
+                <dt>ID người dùng</dt>
+                <dd>
+                  <span className="mfc-usr-id-pill">#{selected.id}</span>
+                </dd>
+              </div>
+              <div className="mfc-usr-meta-item">
+                <dt>Ngày tham gia</dt>
+                <dd>{formatDate(selected.createdAt)}</dd>
+              </div>
+              <div className="mfc-usr-meta-item">
+                <dt>Trạng thái</dt>
+                <dd>{selected.disabled ? 'Đã khóa' : 'Đang hoạt động'}</dd>
+              </div>
+            </dl>
+
+            <section className="mfc-usr-orders-card" aria-label="Đơn hàng của người dùng">
+              <div className="mfc-usr-orders-head">
+                <h4>Đơn hàng của người dùng</h4>
+                {!ordersResource.loading && !ordersResource.error && (
+                  <div className="mfc-usr-kpis">
+                    <span className="mfc-usr-kpi">
+                      <span>Tổng đơn</span>
+                      <b>{history.length}</b>
+                    </span>
+                    <span className="mfc-usr-kpi is-gold">
+                      <span>Đã hoàn tất</span>
+                      <b>
+                        {currency(
+                          history
+                            .filter((order) => order.status === 'completed')
+                            .reduce((sum, order) => sum + Number(order.totalAmount || 0), 0),
+                        )}
+                      </b>
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {ordersResource.loading ? (
+                <Loader />
+              ) : ordersResource.error ? (
+                <ErrorMessage error={ordersResource.error} />
+              ) : !history.length ? (
+                <div className="mfc-usr-empty">
+                  <Icon name="box-open" />
+                  <span>Người dùng này chưa có đơn hàng nào.</span>
+                </div>
               ) : (
-                <div className="dash-user-orders">
+                <div className="mfc-usr-order-list">
                   {history.map((order) => (
-                    <div key={order.id}>
-                      <span>#{order.id.slice(0, 8).toUpperCase()}</span>
+                    <div key={order.id} className="mfc-usr-order-row">
+                      <div className="mfc-usr-order-id">
+                        <span className="mfc-usr-order-code">
+                          #{order.code || order.id.slice(0, 8).toUpperCase()}
+                        </span>
+                        {order.createdAt && (
+                          <small className="mfc-usr-order-date">{formatDate(order.createdAt)}</small>
+                        )}
+                      </div>
                       <Status value={order.status} />
-                      <strong>{currency(order.totalAmount)}</strong>
+                      <strong className="mfc-usr-order-total">{currency(order.totalAmount)}</strong>
                     </div>
                   ))}
                 </div>
               )}
-            </>
-          )}
+            </section>
+          </div>
         </Overlay>
       )}
       {selected && confirmingGrant && (

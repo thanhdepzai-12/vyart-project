@@ -14,6 +14,9 @@ class OrderIndexRequest extends FormRequest
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', ...($this->filled('from') ? ['after_or_equal:from'] : [])],
             'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'between:1,100'],
+            'pagination' => ['sometimes', 'in:offset,cursor'],
+            'cursor' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Repositories\AdminDashboard;
 
 use App\Models\AuditLog;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class AuditLogRepository
@@ -12,7 +13,7 @@ class AuditLogRepository
         return AuditLog::query()->create($attributes);
     }
 
-    public function paginate(array $filters, int $perPage = 25): LengthAwarePaginator
+    public function paginate(array $filters, int $perPage = 25): LengthAwarePaginator|CursorPaginator
     {
         $query = AuditLog::query()->orderByDesc('created_at')->orderByDesc('id');
 
@@ -37,6 +38,17 @@ class AuditLogRepository
             $query->whereDate('created_at', '<=', (string) $filters['to']);
         }
 
-        return $query->paginate(max(1, min(100, $perPage)));
+        $limit = max(1, min(100, $perPage));
+        if (($filters['pagination'] ?? null) === 'cursor' || array_key_exists('cursor', $filters)) {
+            return $query->cursorPaginate(
+                perPage: $limit,
+                cursorName: 'cursor',
+                cursor: isset($filters['cursor']) && is_string($filters['cursor']) && $filters['cursor'] !== ''
+                    ? $filters['cursor']
+                    : null,
+            );
+        }
+
+        return $query->paginate($limit);
     }
 }
