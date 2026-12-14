@@ -12,6 +12,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductController
 {
@@ -108,5 +110,16 @@ class ProductController
         $product = $this->products->upload($id, $request->file('image'), $request->boolean('primary'));
 
         return ProductResource::make($product)->additional(['success' => true, 'message' => 'Đã lưu ảnh.']);
+    }
+
+    public function media(string $filename): StreamedResponse
+    {
+        $path = 'local/products/webp/'.$filename;
+        abort_unless(Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path, $filename, [
+            'Content-Type' => 'image/webp',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+        ]);
     }
 }

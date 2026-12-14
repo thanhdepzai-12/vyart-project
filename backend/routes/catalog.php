@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('products', [ProductController::class, 'index']);
 Route::get('products/version', [ProductController::class, 'version']);
 Route::get('products/{key}', [ProductController::class, 'show']);
+Route::get('media/products/{filename}', [ProductController::class, 'media'])
+    ->where('filename', '[A-Za-z0-9_-]+-(?:card|detail)\.webp');
 Route::get('products/{product}/reviews', [ProductReviewController::class, 'index'])->whereNumber('product');
 Route::put('products/{product}/reviews', [ProductReviewController::class, 'update'])->whereNumber('product')
     ->middleware(['auth:sanctum', 'throttle:12,1']);

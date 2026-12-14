@@ -18,19 +18,18 @@ class ProductImageStorage
     {
         $variants = $this->optimizer->encode($file->getPathname());
         $prefix = 'products/webp/'.Str::uuid();
-        $keys = ['card_object_key' => $prefix.'-card.webp', 'object_key' => $prefix.'-detail.webp'];
         $stored = [];
 
         try {
-            $this->assets->storePublicWebp($keys['card_object_key'], $variants['card']);
-            $stored[] = $keys['card_object_key'];
-            $this->assets->storePublicWebp($keys['object_key'], $variants['detail']);
+            $cardKey = $this->assets->storePublicWebp($prefix.'-card.webp', $variants['card']);
+            $stored[] = $cardKey;
+            $detailKey = $this->assets->storePublicWebp($prefix.'-detail.webp', $variants['detail']);
         } catch (Throwable $error) {
             $this->remove($stored);
             throw $error;
         }
 
-        return $keys;
+        return ['card_object_key' => $cardKey, 'object_key' => $detailKey];
     }
 
     public function remove(array $keys): void

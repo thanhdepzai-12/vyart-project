@@ -343,23 +343,31 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             .join('\n')}
         />
         {!path && (
-          <FileUpload
-            label="Ảnh sản phẩm (không bắt buộc)"
-            name="image"
-            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-            formats="JPG, PNG hoặc WebP"
-            limitMb={8}
-            disabled={busy}
-          />
+          <div className="mfc-catalog-upload-field">
+            <FileUpload
+              label="Ảnh sản phẩm (không bắt buộc)"
+              name="image"
+              accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+              formats="JPG, PNG hoặc WebP"
+              limitMb={8}
+              disabled={busy}
+            />
+          </div>
         )}
-        <label>
-          <input name="is_active" type="checkbox" defaultChecked={item?.is_active ?? true} /> Hiển
-          thị
-        </label>{' '}
-        <label>
-          <input name="is_featured" type="checkbox" defaultChecked={item?.isBestSeller ?? false} />{' '}
-          Nổi bật
-        </label>
+        <div className="mfc-sw-check-group mfc-catalog-flags">
+          <label className="mfc-sw-check">
+            <input name="is_active" type="checkbox" defaultChecked={item?.is_active ?? true} />
+            <span>Hiển thị</span>
+          </label>
+          <label className="mfc-sw-check">
+            <input
+              name="is_featured"
+              type="checkbox"
+              defaultChecked={item?.isBestSeller ?? false}
+            />
+            <span>Nổi bật</span>
+          </label>
+        </div>
         <div className="dash-form-footer">
           {path && (
             <button
@@ -378,7 +386,7 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
       </form>
       {path && (
         <form
-          className="mfc-admin-record"
+          className="mfc-admin-record mfc-catalog-image-form"
           onSubmit={async (event) => {
             event.preventDefault();
             const form = event.currentTarget;
@@ -394,12 +402,15 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             disabled={busy}
             required
           />
-          <label>
-            <input type="checkbox" name="primary" value="1" /> Dùng làm ảnh đại diện
-          </label>
-          <button className={dashButton} disabled={busy}>
-            Tải ảnh lên
-          </button>
+          <div className="mfc-catalog-image-actions">
+            <label className="mfc-sw-check">
+              <input type="checkbox" name="primary" value="1" />
+              <span>Dùng làm ảnh đại diện</span>
+            </label>
+            <button className={dashButton} disabled={busy}>
+              Tải ảnh lên
+            </button>
+          </div>
         </form>
       )}
     </div>

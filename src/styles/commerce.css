@@ -340,12 +340,39 @@
   margin-top: 2px;
 }
 
+.mfc-catalog-upload-field {
+  margin-top: 14px;
+}
+
+.mfc-catalog-flags {
+  margin-top: 16px;
+}
+
+.mfc-catalog-image-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--dash-border);
+  border-radius: 12px;
+  background: var(--dash-surface);
+}
+
+.mfc-catalog-image-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .mfc-sw-check {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 14px;
-  border-radius: 9px;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
   border: 1px solid var(--dash-border);
   background: var(--dash-bg);
   color: var(--dash-text);
@@ -355,24 +382,70 @@
   user-select: none;
   transition:
     border-color 0.18s ease,
-    background-color 0.18s ease;
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .mfc-sw-check:hover {
-  border-color: rgba(216, 224, 220, 0.45);
+  border-color: rgba(212, 175, 55, 0.45);
+  background: var(--dash-raised);
 }
 
 .mfc-sw-check:has(input:checked) {
-  border-color: var(--dash-gold);
-  background: rgba(216, 224, 220, 0.1);
+  border-color: rgba(212, 175, 55, 0.65);
+  background: rgba(212, 175, 55, 0.1);
+}
+
+.mfc-sw-check:has(input:focus-visible) {
+  outline: 2px solid var(--dash-gold);
+  outline-offset: 2px;
+}
+
+.mfc-sw-check:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .mfc-sw-check input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
   margin: 0;
-  accent-color: var(--dash-gold);
+  border-radius: 5px;
+  border: 1.5px solid var(--dash-border);
+  background: var(--dash-surface);
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.mfc-sw-check input[type='checkbox']:checked {
+  background: var(--dash-gold);
+  border-color: var(--dash-gold);
+}
+
+.mfc-sw-check input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border: solid #142016;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.mfc-sw-check input[type='checkbox']:focus-visible {
+  outline: none;
+}
+
+.mfc-sw-check input[type='checkbox']:disabled {
+  cursor: not-allowed;
 }
 
 .mfc-sw-card-footer {

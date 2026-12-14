@@ -110,6 +110,24 @@
 .mfc-file-upload-badge {
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
+}
+
+.mfc-file-upload-badge.has-preview {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  border-color: var(--dash-border, var(--border-subtle));
+  background: var(--dash-bg, #08130e);
+}
+
+.mfc-file-upload-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .mfc-file-upload-selection strong,
