@@ -16,6 +16,12 @@ class SaveProductRequest extends FormRequest
                 $this->merge(['specifications' => $decoded]);
             }
         }
+
+        foreach (['slug', 'sku'] as $field) {
+            if ($this->has($field) && is_string($this->input($field)) && trim($this->input($field)) === '') {
+                $this->merge([$field => null]);
+            }
+        }
     }
 
     public function rules(): array
@@ -24,8 +30,8 @@ class SaveProductRequest extends FormRequest
 
         return [
             'name' => [$needed, 'string', 'max:255'],
-            'slug' => [$needed, 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
-            'sku' => [$needed, 'string', 'max:100'],
+            'slug' => ['sometimes', 'nullable', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'sku' => ['sometimes', 'nullable', 'string', 'max:100'],
             'category_id' => [$needed, 'integer', 'exists:categories,id'],
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'description' => ['nullable', 'string', 'max:10000'],
@@ -36,6 +42,7 @@ class SaveProductRequest extends FormRequest
             'condition' => ['sometimes', Rule::in(['new', 'used'])],
             'is_active' => ['sometimes', 'boolean'],
             'is_featured' => ['sometimes', 'boolean'],
+            'stock' => $this->isMethod('POST') ? ['sometimes', 'integer', 'between:0,1000000'] : ['prohibited'],
             'low_stock_threshold' => ['sometimes', 'integer', 'between:0,1000000'],
             'specifications' => ['nullable', 'array', 'max:50'],
             'specifications.*' => ['string', 'max:500'],

@@ -110,6 +110,11 @@ export default function ProductDetail() {
   const catalogPath = type === 'products' ? '/products' : '/products?tab=accessories';
   const specs = Object.entries(item.specifications || {});
   const forSale = item.currentPrice != null;
+  const rawAvailableStock = item.availableStock ?? item.stock;
+  const availableStock =
+    rawAvailableStock != null && Number.isFinite(Number(rawAvailableStock))
+      ? Math.max(0, Number(rawAvailableStock))
+      : null;
 
   return (
     <>
@@ -139,7 +144,11 @@ export default function ProductDetail() {
               <div className="pdp-availability">
                 {forSale && (
                   <span className={item.isOutOfStock ? 'is-unavailable' : 'is-available'}>
-                    {item.isOutOfStock ? 'Tạm hết hàng' : 'Còn hàng'}
+                    {item.isOutOfStock
+                      ? 'Tạm hết hàng'
+                      : availableStock != null && availableStock > 0
+                        ? `Còn hàng (${availableStock.toLocaleString('vi-VN')} sản phẩm)`
+                        : 'Còn hàng'}
                   </span>
                 )}
                 {item.purchases > 0 && <span>Đã bán {Number(item.purchases)}</span>}

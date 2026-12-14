@@ -85,7 +85,11 @@ class ProductController
 
     public function store(SaveProductRequest $request): JsonResponse
     {
-        $product = $this->products->create($request->safe()->except('image'), $request->file('image'));
+        $product = $this->products->create(
+            $request->safe()->except('image'),
+            $request->file('image'),
+            $request->user()?->id,
+        );
 
         return ProductResource::make($product)->additional(['success' => true, 'message' => 'Đã tạo sản phẩm.'])
             ->response()->setStatusCode(201);

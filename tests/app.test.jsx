@@ -1121,19 +1121,19 @@ describe('dashboard workflows', () => {
     mount('/admin?view=products');
     fireEvent.click(await screen.findByRole('button', { name: 'Thêm sản phẩm' }));
     await screen.findByLabelText('Tên sản phẩm');
+    expect(screen.queryByLabelText('SKU')).toBeNull();
+    expect(screen.queryByLabelText('Slug')).toBeNull();
+    expect(screen.getByLabelText('Số lượng tồn kho').value).toBe('1');
     fill('Tên sản phẩm', 'New Camera');
-    fill('SKU', 'NEW-CAMERA');
-    fill('Slug', 'new-camera');
     fill('Danh mục', '1');
     fill('Giá bán (VND)', '990000');
     fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }));
     await waitFor(() =>
       expectWrite('/admin/products', 'POST', {
         name: 'New Camera',
-        sku: 'NEW-CAMERA',
-        slug: 'new-camera',
         category_id: 1,
         sale_price: 990000,
+        stock: 1,
       }),
     );
   });

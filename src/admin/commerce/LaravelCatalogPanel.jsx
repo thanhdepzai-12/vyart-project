@@ -222,6 +222,7 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             sale_price: optionalNumber(form.sale_price),
             old_price: optionalNumber(form.old_price),
             low_stock_threshold: Number(form.low_stock_threshold),
+            ...(!path ? { stock: Number(form.stock ?? 1) } : {}),
             is_active: Boolean(form.is_active),
             is_featured: Boolean(form.is_featured),
             specifications: Object.fromEntries(
@@ -257,14 +258,6 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             name="name"
             defaultValue={item?.title}
             maxLength={255}
-            required
-          />
-          <Field label="SKU" name="sku" defaultValue={item?.sku} required />
-          <Field
-            label="Slug"
-            name="slug"
-            defaultValue={item?.slug}
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
             required
           />
           <Field
@@ -317,6 +310,16 @@ function CatalogEditor({ editor, type, reload, onArchive, close }) {
             min="0"
             defaultValue={item?.oldPrice ?? ''}
           />
+          {!path && (
+            <Field
+              label="Số lượng tồn kho"
+              name="stock"
+              type="number"
+              min="0"
+              defaultValue={1}
+              required
+            />
+          )}
           <Field
             label="Ngưỡng cảnh báo kho"
             name="low_stock_threshold"
