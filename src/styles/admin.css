@@ -1101,6 +1101,289 @@
   color: #d4be79;
   font-weight: 500;
 }
+
+/* ==============================================================
+   ADMIN USER PROFILE DIALOG (Hồ sơ người dùng)
+   Uses MYFCam Admin --dash-* tokens
+   ============================================================== */
+.dash-user-dialog.modal {
+  width: min(94vw, 680px);
+  max-width: 680px;
+}
+
+.dash-user-dialog .modal-body {
+  padding: 20px 24px 24px;
+}
+
+.mfc-usr-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mfc-usr-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--dash-raised);
+  border: 1px solid var(--dash-border);
+}
+
+.mfc-usr-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.mfc-usr-avatar {
+  width: 54px;
+  height: 54px;
+  font-size: 20px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: var(--dash-bg);
+  border: 1.5px solid rgba(212, 175, 55, 0.4);
+  color: var(--dash-gold);
+}
+
+.mfc-usr-identity-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mfc-usr-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.mfc-usr-name-row h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--dash-text);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mfc-usr-email {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dash-muted);
+  overflow-wrap: anywhere;
+}
+
+.mfc-usr-grant-btn {
+  flex-shrink: 0;
+}
+
+.mfc-usr-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.mfc-usr-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--dash-bg);
+  border: 1px solid var(--dash-border);
+}
+
+.mfc-usr-meta-item dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dash-muted);
+}
+
+.mfc-usr-meta-item dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dash-text);
+  overflow-wrap: anywhere;
+}
+
+.mfc-usr-id-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  color: var(--dash-gold);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mfc-usr-orders-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--dash-bg);
+  border: 1px solid var(--dash-border);
+}
+
+.mfc-usr-orders-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.mfc-usr-orders-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dash-text);
+}
+
+.mfc-usr-kpis {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mfc-usr-kpi {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+
+.mfc-usr-kpi b {
+  color: var(--dash-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.mfc-usr-kpi.is-gold b {
+  color: var(--dash-gold);
+}
+
+.mfc-usr-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 22px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--dash-border);
+  background: var(--dash-surface);
+  color: var(--dash-muted);
+  font-size: 13px;
+}
+
+.mfc-usr-order-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1px solid var(--dash-border);
+  background: var(--dash-surface);
+  overflow: hidden;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.mfc-usr-order-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(92px, auto);
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--dash-border);
+  transition: background-color 0.15s ease;
+}
+
+.mfc-usr-order-row:last-child {
+  border-bottom: 0;
+}
+
+.mfc-usr-order-row:hover {
+  background: var(--dash-raised);
+}
+
+.mfc-usr-order-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mfc-usr-order-code {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dash-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.mfc-usr-order-date {
+  font-size: 11.5px;
+  color: var(--dash-muted);
+}
+
+.mfc-usr-order-total {
+  text-align: right;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--dash-gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .dash-user-dialog .modal-body {
+    padding: 16px;
+  }
+
+  .mfc-usr-hero {
+    padding: 14px 16px;
+  }
+
+  .mfc-usr-grant-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mfc-usr-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mfc-usr-order-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+
+  .mfc-usr-order-total {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
 .dash-backend-reports {
   min-width: 0;
   padding: clamp(14px, 2vw, 26px);

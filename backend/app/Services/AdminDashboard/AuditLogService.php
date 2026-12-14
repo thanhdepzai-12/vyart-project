@@ -5,6 +5,7 @@ namespace App\Services\AdminDashboard;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Repositories\AdminDashboard\AuditLogRepository;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 
@@ -56,7 +57,7 @@ class AuditLogService
         ]);
     }
 
-    public function list(User $actor, array $filters, int $perPage = 25): LengthAwarePaginator
+    public function list(User $actor, array $filters, int $perPage = 25): LengthAwarePaginator|CursorPaginator
     {
         app(AdminPermissionService::class)->authorizeAdminOnly($actor);
 

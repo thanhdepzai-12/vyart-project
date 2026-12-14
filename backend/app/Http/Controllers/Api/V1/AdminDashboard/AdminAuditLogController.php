@@ -18,7 +18,7 @@ class AdminAuditLogController extends Controller
     {
         $paginated = $this->audit->list(
             $request->user(),
-            $request->only(['module', 'action', 'actor', 'from', 'to']),
+            $request->only(['module', 'action', 'actor', 'from', 'to', 'pagination', 'cursor']),
             (int) $request->integer('per_page', 25),
         );
 

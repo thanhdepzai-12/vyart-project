@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Models\Product;
 use App\Repositories\Catalog\InventoryRepository;
 use App\Repositories\Catalog\ProductRepository;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -20,14 +21,17 @@ class ProductService
         private readonly ProductImageStorage $images,
     ) {}
 
-    public function index(array $filters, bool $admin = false): LengthAwarePaginator
+    public function index(array $filters, bool $admin = false): LengthAwarePaginator|CursorPaginator
     {
         return $this->products->paginate($filters, $admin);
     }
 
-    public function show(string $key, ?string $type): Product
+    /**
+     * @param  list<string>|null  $selectedFields
+     */
+    public function show(string $key, ?string $type, ?array $selectedFields = null): Product
     {
-        return $this->products->findPublic($key, $type);
+        return $this->products->findPublic($key, $type, $selectedFields);
     }
 
     public function adminShow(int $id): Product

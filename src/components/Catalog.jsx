@@ -7,8 +7,14 @@ import useApiResource from '../hooks/useApiResource';
 import { productsPath } from '../services/commerceService';
 import Pagination from './Pagination';
 
+const STORE_LIST_FIELDS =
+  'id,sku,slug,title,brand,category_id,collectionType,currentPrice,oldPrice,isBestSeller,isOutOfStock,availableStock,is_active,purchases,img';
+
 function useStoreProducts(type, filters = {}) {
-  const resource = useApiResource(productsPath({ type, ...filters }), { watchCatalog: true });
+  const resource = useApiResource(
+    productsPath({ type, fields: STORE_LIST_FIELDS, ...filters }),
+    { watchCatalog: true },
+  );
   const items = useMemo(
     () => (resource.data ?? []).filter((item) => !item.isOutOfStock),
     [resource.data],

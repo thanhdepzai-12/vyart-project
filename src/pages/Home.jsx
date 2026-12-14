@@ -26,10 +26,13 @@ const categories = [
 
 export default function Home() {
   useRevealAnimations();
-  const cameraCatalog = useApiResource(productsPath({ type: 'products', mode: 'all', per_page: 1 }), {
-    watchCatalog: true,
-    revalidateOnMount: true,
-  });
+  const cameraCatalog = useApiResource(
+    productsPath({ type: 'products', mode: 'all', per_page: 1, fields: 'id' }),
+    {
+      watchCatalog: true,
+      revalidateOnMount: true,
+    },
+  );
   const cameraCount = cameraCatalog.meta?.total;
   let cameraCountLabel = '—';
   if (Number.isSafeInteger(cameraCount) && cameraCount >= 0) {

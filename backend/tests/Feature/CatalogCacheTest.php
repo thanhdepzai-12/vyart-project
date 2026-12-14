@@ -249,4 +249,143 @@ class CatalogCacheTest extends TestCase
         $adminList = $this->actingAs($admin)->getJson('/api/v1/admin/products')->assertOk();
         $this->assertSame(9, $adminList->json('data.0.stock'));
     }
+
+    public function test_catalog_supports_whitelisted_field_selection_and_cache_isolation(): void
+    {
+        $product = Product::factory()->create([
+            'name' => 'Canon EOS R50',
+            'slug' => 'canon-eos-r50',
+            'sale_price' => 17490000,
+            'description' => 'Mô tả dài không cần gửi ở màn danh sách',
+            'specifications' => ['Ngàm' => 'Canon RF'],
+            'stock' => 7,
+            'is_active' => true,
+        ]);
+
+        // Public list with field selection returns ONLY requested fields
+        $slim = $this->getJson('/api/v1/products?fields=id,title,currentPrice,availableStock')
+            ->assertOk()
+            ->assertHeader('X-Catalog-Cache', 'MISS');
+        $row = $slim->json('data.0');
+        $this->assertSame(['id', 'title', 'currentPrice', 'availableStock'], array_keys($row));
+        $this->assertSame(7, $row['availableStock']);
+
+        // Same fields in different order hit the exact same normalized cache entry
+        $this->getJson('/api/v1/products?fields=availableStock,currentPrice,title,id')
+            ->assertOk()
+            ->assertHeader('X-Catalog-Cache', 'HIT');
+
+        // Full list uses a separate cache key and still includes description/specifications
+        $full = $this->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertHeader('X-Catalog-Cache', 'MISS');
+        $this->assertArrayHasKey('description', $full->json('data.0'));
+        $this->assertArrayHasKey('specifications', $full->json('data.0'));
+
+        // Public detail also supports field selection
+        $detailSlim = $this->getJson('/api/v1/products/'.$product->slug.'?fields=id,title,availableStock')
+            ->assertOk();
+        $this->assertSame(['id', 'title', 'availableStock'], array_keys($detailSlim->json('data')));
+
+        // Disallowed or admin-only fields on public routes return 422
+        $this->getJson('/api/v1/products?fields=id,stock')->assertUnprocessable();
+        $this->getJson('/api/v1/products?fields=id,nonexistent')->assertUnprocessable();
+        $this->getJson('/api/v1/products/'.$product->slug.'?fields=id,stock')->assertUnprocessable();
+    }
+
+    public function test_cursor_pagination_works_for_products_orders_and_audit_logs(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $categoryId = Product::factory()->create(['name' => 'Camera 1', 'stock' => 5, 'is_active' => true])->category_id;
+        Product::factory()->create(['category_id' => $categoryId, 'name' => 'Camera 2', 'stock' => 5, 'is_active' => true]);
+        Product::factory()->create(['category_id' => $categoryId, 'name' => 'Camera 3', 'stock' => 5, 'is_active' => true]);
+
+        // 1. Products cursor pagination
+        $page1 = $this->getJson('/api/v1/products?pagination=cursor&per_page=2')->assertOk();
+        $this->assertCount(2, $page1->json('data'));
+        $nextCursor = $page1->json('meta.next_cursor');
+        $this->assertNotEmpty($nextCursor);
+        $this->assertArrayNotHasKey('total', $page1->json('meta'));
+
+        $page2 = $this->getJson('/api/v1/products?cursor='.urlencode($nextCursor).'&per_page=2')->assertOk();
+        $this->assertCount(1, $page2->json('data'));
+        $this->assertNotEmpty($page2->json('meta.prev_cursor'));
+        $this->assertNull($page2->json('meta.next_cursor'));
+        $seenIds = array_merge(
+            array_column($page1->json('data'), 'id'),
+            array_column($page2->json('data'), 'id'),
+        );
+        $this->assertCount(3, array_unique($seenIds));
+
+        // 2. Admin Orders cursor pagination
+        for ($i = 1; $i <= 3; $i++) {
+            $order = \App\Models\Order::query()->create([
+                'user_id' => $admin->id,
+                'checkout_key' => (string) \Illuminate\Support\Str::uuid(),
+                'code' => 'MFC-CUR-'.$i,
+                'status' => 'pending',
+                'total_amount' => 100000 * $i,
+                'customer_info' => ['fullName' => 'Test'],
+            ]);
+            $order->payment()->create([
+                'method' => 'cod',
+                'status' => 'unpaid',
+                'amount' => 100000 * $i,
+            ]);
+        }
+        $ordersP1 = $this->actingAs($admin)->getJson('/api/v1/admin/orders?pagination=cursor&per_page=2')->assertOk();
+        $this->assertCount(2, $ordersP1->json('data'));
+        $ordersCursor = $ordersP1->json('meta.next_cursor');
+        $this->assertNotEmpty($ordersCursor);
+        $ordersP2 = $this->actingAs($admin)->getJson('/api/v1/admin/orders?cursor='.urlencode($ordersCursor).'&per_page=2')->assertOk();
+        $this->assertCount(1, $ordersP2->json('data'));
+
+        // 3. Admin Audit Logs cursor pagination
+        for ($i = 1; $i <= 3; $i++) {
+            \App\Models\AuditLog::query()->create([
+                'actor_id' => $admin->id,
+                'actor_email' => $admin->email,
+                'actor_role' => 'admin',
+                'module' => 'catalog',
+                'action' => 'test.cursor.'.$i,
+                'description' => 'Cursor test '.$i,
+                'created_at' => now()->subMinutes(5 - $i),
+            ]);
+        }
+        $logsP1 = $this->actingAs($admin)->getJson('/api/v1/admin/audit-logs?pagination=cursor&per_page=2')->assertOk();
+        $this->assertCount(2, $logsP1->json('data'));
+        $logsCursor = $logsP1->json('meta.next_cursor');
+        $this->assertNotEmpty($logsCursor);
+        $logsP2 = $this->actingAs($admin)->getJson('/api/v1/admin/audit-logs?cursor='.urlencode($logsCursor).'&per_page=2')->assertOk();
+        $this->assertGreaterThanOrEqual(1, count($logsP2->json('data')));
+    }
+
+    public function test_product_search_handles_vietnamese_slug_and_short_model_codes(): void
+    {
+        $categoryId = Product::factory()->create([
+            'name' => 'Đèn Flash chụp ảnh Ulanzi F32',
+            'slug' => 'den-flash-chup-anh-ulanzi-f32',
+            'stock' => 10,
+            'is_active' => true,
+        ])->category_id;
+        Product::factory()->create([
+            'category_id' => $categoryId,
+            'name' => 'Máy ảnh Canon PowerShot V1',
+            'slug' => 'may-anh-canon-powershot-v1',
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        // Unaccented Vietnamese with d instead of đ matches via slug
+        $this->getJson('/api/v1/products?q=den%20flash')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.slug', 'den-flash-chup-anh-ulanzi-f32');
+
+        // Short 2-char model code falls back cleanly and finds PowerShot V1
+        $this->getJson('/api/v1/products?q=V1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.slug', 'may-anh-canon-powershot-v1');
+    }
 }

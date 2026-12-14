@@ -66,14 +66,21 @@ class ProductController
     {
         $type = $request->query('type');
         $normalizedType = is_string($type) ? $type : null;
-        $entry = $this->cache->rememberDetail($key, $normalizedType, function () use ($request, $key, $normalizedType): array {
-            $product = $this->products->show($key, $normalizedType);
+        $rawFields = is_string($request->query('fields')) ? $request->query('fields') : null;
+        $invalidFields = ProductResource::invalidFields($rawFields, allowAdmin: false);
+        if ($invalidFields !== []) {
+            abort(422, 'Trường không hợp lệ: '.implode(', ', $invalidFields));
+        }
+        $selectedFields = ProductResource::parseFields($rawFields, allowAdmin: false);
+
+        $entry = $this->cache->rememberDetail($key, $normalizedType, function () use ($request, $key, $normalizedType, $selectedFields): array {
+            $product = $this->products->show($key, $normalizedType, $selectedFields);
 
             return ProductResource::make($product)
                 ->additional(['success' => true, 'message' => 'Success'])
                 ->response($request)
                 ->getData(true);
-        });
+        }, $selectedFields);
 
         return $this->cache->toHttpResponse($request, $entry);
     }

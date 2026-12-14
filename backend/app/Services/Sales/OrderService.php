@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Repositories\Catalog\ProductRepository;
 use App\Repositories\Sales\OrderRepository;
 use App\Services\Catalog\InventoryService;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,7 @@ class OrderService
         private readonly InventoryService $inventory,
     ) {}
 
-    public function index(?int $userId, array $filters): LengthAwarePaginator
+    public function index(?int $userId, array $filters): LengthAwarePaginator|CursorPaginator
     {
         return $this->orders->index($userId, $filters);
     }

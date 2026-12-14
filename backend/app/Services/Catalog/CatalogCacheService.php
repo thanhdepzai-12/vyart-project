@@ -2,6 +2,7 @@
 
 namespace App\Services\Catalog;
 
+use App\Http\Resources\Catalog\ProductResource;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -84,13 +85,21 @@ class CatalogCacheService
 
     /**
      * @param  callable(): array<string, mixed>  $resolver
+     * @param  list<string>|null  $fields
      * @return array{payload: array<string, mixed>, version: string, etag: string, hit: bool}
      */
-    public function rememberDetail(string $key, ?string $type, callable $resolver): array
+    public function rememberDetail(string $key, ?string $type, callable $resolver, ?array $fields = null): array
     {
+        $keyParts = ['key' => trim($key), 'type' => $type ? trim($type) : null];
+        if ($fields !== null && $fields !== []) {
+            $sorted = $fields;
+            sort($sorted);
+            $keyParts['fields'] = implode(',', $sorted);
+        }
+
         return $this->remember(
             scope: 'detail',
-            keyParts: ['key' => trim($key), 'type' => $type ? trim($type) : null],
+            keyParts: $keyParts,
             ttlSeconds: (int) config('catalog_cache.detail_ttl_seconds', 300),
             resolver: $resolver,
         );
@@ -150,12 +159,26 @@ class CatalogCacheService
      */
     public function normalizeListFilters(array $filters): array
     {
+        $useCursor = ($filters['pagination'] ?? null) === 'cursor' || array_key_exists('cursor', $filters);
         $normalized = [
             'mode' => (string) ($filters['mode'] ?? 'sale'),
             'sort' => (string) ($filters['sort'] ?? 'latest'),
-            'page' => max(1, (int) ($filters['page'] ?? 1)),
             'per_page' => max(1, min(100, (int) ($filters['per_page'] ?? 24))),
         ];
+        if ($useCursor) {
+            $normalized['pagination'] = 'cursor';
+            $normalized['cursor'] = isset($filters['cursor']) && is_string($filters['cursor']) ? trim($filters['cursor']) : '';
+        } else {
+            $normalized['page'] = max(1, (int) ($filters['page'] ?? 1));
+        }
+
+        if (isset($filters['fields']) && is_string($filters['fields']) && trim($filters['fields']) !== '') {
+            $parsedFields = ProductResource::parseFields($filters['fields'], allowAdmin: false);
+            if ($parsedFields !== null && $parsedFields !== []) {
+                sort($parsedFields);
+                $normalized['fields'] = implode(',', $parsedFields);
+            }
+        }
 
         if (isset($filters['type']) && $filters['type'] !== '') {
             $normalized['type'] = (string) $filters['type'];

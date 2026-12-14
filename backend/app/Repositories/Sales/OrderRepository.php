@@ -6,13 +6,14 @@ use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\Payment;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class OrderRepository
 {
-    public function index(?int $userId, array $filters): LengthAwarePaginator
+    public function index(?int $userId, array $filters): LengthAwarePaginator|CursorPaginator
     {
         $query = Order::query()->when($userId !== null, fn ($query) => $query->where('user_id', $userId));
         if (! empty($filters['status'])) {
@@ -30,7 +31,19 @@ class OrderRepository
                 ->orWhereLike('customer_info->fullName', $term)->orWhereLike('customer_info->phone', $term));
         }
 
-        return $query->with(['items', 'payment.proofs'])->withExists('sepayIntent')->latest('id')->paginate(30);
+        $query->with(['items', 'payment.proofs'])->withExists('sepayIntent')->latest('id');
+        $perPage = max(1, min(100, (int) ($filters['per_page'] ?? 30)));
+        if (($filters['pagination'] ?? null) === 'cursor' || array_key_exists('cursor', $filters)) {
+            return $query->cursorPaginate(
+                perPage: $perPage,
+                cursorName: 'cursor',
+                cursor: isset($filters['cursor']) && is_string($filters['cursor']) && $filters['cursor'] !== ''
+                    ? $filters['cursor']
+                    : null,
+            );
+        }
+
+        return $query->paginate($perPage);
     }
 
     public function find(int $id, ?int $userId): Order
