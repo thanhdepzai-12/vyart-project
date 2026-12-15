@@ -30,12 +30,12 @@ Mở [MYFCam](http://localhost:5173). Frontend mặc định gọi API ở `http
 - Biến `VITE_` là cấu hình công khai của trình duyệt. Khóa MySQL, R2, Google OAuth và mail nằm trong cấu hình server. Form liên hệ dùng cấu hình EmailJS riêng của frontend.
 - `npm run cache:images` đọc catalog công khai từ Laravel để tải bản sao ảnh dùng trong giao diện. Ảnh và mô hình đã có nằm trong `public/`.
 - Chạy `npm run build` và phát hành thư mục `dist/`. Host SPA cần rewrite URL trang về `/index.html`. Cấu hình mẫu có trong `vercel.json` và `public/_redirects`.
-- Cấu hình `FRONTEND_URL`, CORS, miền stateful của Sanctum và HTTPS ở môi trường triển khai. Xem [hợp đồng API](docs/API.md) và [kiến trúc backend](docs/ARCHITECTURE.md).
+- Cấu hình `FRONTEND_URL`, CORS, miền stateful của Sanctum và HTTPS ở môi trường triển khai.
 
 ### Vercel
 
 - Dùng preset Vite với thư mục phát hành `dist/`. Kết nối nhánh `main` của GitHub để cập nhật bản frontend khi có commit mới.
-- Đặt `VITE_API_BASE_URL` trong môi trường Production của Vercel thành địa chỉ HTTPS của Laravel API, gồm hậu tố `/api/v1`. Laravel dùng database và cấu hình phiên của môi trường triển khai. Cấu hình miền frontend và API theo [hướng dẫn Sanctum](docs/PHASES_2_6.md).
+- Đặt `VITE_API_BASE_URL` trong môi trường Production của Vercel thành địa chỉ HTTPS của Laravel API, gồm hậu tố `/api/v1`. Laravel dùng database và cấu hình phiên của môi trường triển khai.
 
 ## Kiểm thử
 
