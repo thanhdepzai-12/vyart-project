@@ -6,6 +6,7 @@ import { useShop } from '../../state/ShopContext';
 import PasswordFields, { usePasswordValidation } from '../../components/common/PasswordFields';
 import PinCodeInput from '../../components/common/PinCodeInput';
 import { Field, Icon } from '../../components/common/UI';
+import { r2AssetUrl } from '../../utils/assets';
 import '../../styles/auth.css';
 
 const googleReturnKey = 'myfcam-oauth-return';
@@ -458,7 +459,7 @@ export default function Login() {
               <span className="auth-corner auth-corner-bottom-right" />
               <img
                 className="auth-camera"
-                src="/Images/optimized/main-camera.webp"
+                src={r2AssetUrl('optimized/main-camera.webp')}
                 width="900"
                 height="620"
                 alt=""

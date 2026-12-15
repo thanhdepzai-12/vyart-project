@@ -1,19 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
-import cachedImages from '../src/data/product-images.json' with { type: 'json' };
-import { productImageSrc } from '../src/utils/assets.js';
+import { R2_PUBLIC_BASE, productImageSrc, productImageSrcSet, r2AssetUrl } from '../src/utils/assets.js';
 
-test('existing product image URLs use complete local image files', () => {
-  assert.ok(Object.keys(cachedImages).length > 0, 'The product image cache must not be empty.');
-  for (const [remote, local] of Object.entries(cachedImages)) {
-    assert.match(remote, /^https:\/\//);
-    assert.match(local, /^\/Images\/products\/[a-f0-9]+\.(png|jpg|webp|gif|avif)$/);
-    assert.equal(productImageSrc(remote), local);
-    assert.ok(statSync(new URL(`../public${local}`, import.meta.url)).size > 100);
-  }
+test('catalog and optimized image paths resolve to Cloudflare R2 public URLs', () => {
+  assert.equal(
+    productImageSrc('/Images/catalog/cameras/may-anh-canon-eos-r50.webp'),
+    `${R2_PUBLIC_BASE}/catalog/cameras/may-anh-canon-eos-r50.webp`,
+  );
+  assert.equal(
+    productImageSrc('Images/optimized/hero-rock-stage.webp'),
+    `${R2_PUBLIC_BASE}/optimized/hero-rock-stage.webp`,
+  );
+  assert.equal(
+    r2AssetUrl('/optimized/brands.webp'),
+    `${R2_PUBLIC_BASE}/optimized/brands.webp`,
+  );
+  assert.equal(
+    productImageSrcSet(undefined),
+    `${R2_PUBLIC_BASE}/optimized/main-camera.webp`,
+  );
 });
-test('legacy image paths work on SPA routes and new upload URLs remain usable', () => {
+
+test('legacy local image paths and remote URLs remain usable', () => {
   for (const path of [
     'Images/lens.png',
     './Images/lens.png',

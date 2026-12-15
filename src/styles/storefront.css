@@ -214,7 +214,7 @@ header {
   transform: translateX(-50%);
   width: 150px;
   height: 200px;
-  background: url('/Images/optimized/spotlight.webp') center/cover;
+  background: url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/spotlight.webp') center/cover;
   z-index: 0;
   pointer-events: none;
 }
@@ -225,7 +225,7 @@ header {
   transform: translateX(-50%);
   width: 150px;
   height: 200px;
-  background: url('/Images/optimized/spotlight.webp') center/cover;
+  background: url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/spotlight.webp') center/cover;
   z-index: 0;
   pointer-events: none;
 }
@@ -964,7 +964,7 @@ header {
   font-size: 0.95rem;
 }
 .container-with-bg {
-  background: url('/Images/optimized/catalog-background.webp') center/cover fixed;
+  background: url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/catalog-background.webp') center/cover fixed;
 }
 .product-meta {
   display: flex;

@@ -6,6 +6,7 @@ import { Icon } from '../../components/common/UI';
 import useApiResource from '../../hooks/useApiResource';
 import useRevealAnimations from '../../hooks/useRevealAnimations';
 import { productsPath } from '../../services/commerceService';
+import { r2AssetUrl } from '../../utils/assets';
 
 const categories = [
   {
@@ -47,15 +48,15 @@ export default function Home() {
           <picture className="mfc-rock-stage-frame">
             <source
               media="(max-width: 768px) and (max-aspect-ratio: 5/8)"
-              srcSet="/Images/optimized/hero-rock-mobile-tall.webp"
+              srcSet={r2AssetUrl('optimized/hero-rock-mobile-tall.webp')}
             />
             <source
               media="(max-width: 1180px), (max-width: 1366px) and (pointer: coarse) and (hover: none)"
-              srcSet="/Images/optimized/hero-rock-mobile-compact.webp"
+              srcSet={r2AssetUrl('optimized/hero-rock-mobile-compact.webp')}
             />
             <img
               className="mfc-rock-stage-img"
-              src="/Images/optimized/hero-rock-stage.webp?v=3"
+              src={r2AssetUrl('optimized/hero-rock-stage.webp?v=3')}
               alt=""
               fetchPriority="high"
             />
@@ -102,7 +103,12 @@ export default function Home() {
 
       <div className="brands-banner" data-aos-offset="50">
         <div className="brands-container">
-          <img src="/Images/optimized/brands.webp" alt="Logo các thương hiệu máy ảnh" loading="lazy" decoding="async" />
+          <img
+            src={r2AssetUrl('optimized/brands.webp')}
+            alt="Logo các thương hiệu máy ảnh"
+            loading="lazy"
+            decoding="async"
+          />
         </div>
       </div>
 
@@ -141,7 +147,7 @@ export default function Home() {
                   aria-describedby={`home-category-${id}-description`}
                 >
                   <img
-                    src={`/Images/optimized/home-category-${id}.webp`}
+                    src={r2AssetUrl(`optimized/home-category-${id}.webp`)}
                     alt=""
                     width="960"
                     height="720"
