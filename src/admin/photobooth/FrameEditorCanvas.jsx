@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '../../components/UI';
+import { Icon } from '../../components/common/UI';
 import {
   canvasToEditorCoords,
   composePhotoBoothImage,
@@ -256,37 +256,45 @@ export default function FrameEditorCanvas({
     }
   }
 
-  // Generate sample composed preview on demand
-  async function handleToggleSamplePreview() {
-    if (samplePreviewMode) {
-      setSamplePreviewMode(false);
-      return;
-    }
-    setSamplePreviewMode(true);
+  // Generate sample composed preview whenever samplePreviewMode is active and layout/frame changes
+  useEffect(() => {
+    if (!samplePreviewMode) return undefined;
+    let cancelled = false;
     setSampleBusy(true);
     setSampleError('');
-    try {
-      const sampleCount = Math.max(1, normalized.photoCount);
-      const samplePhotos = Array.from({ length: sampleCount }, (_, idx) =>
-        createSamplePreviewPhoto(idx),
-      );
-      const composed = await composePhotoBoothImage({
-        frame: {
-          frame_url: framePreviewUrl,
-          canvas_width: canvasWidth,
-          canvas_height: canvasHeight,
-          layout_config: normalized,
-        },
-        photos: samplePhotos,
-        filterId: 'original',
-        format: 'image/png',
+
+    const sampleCount = Math.max(1, normalized.photoCount);
+    const samplePhotos = Array.from({ length: sampleCount }, (_, idx) =>
+      createSamplePreviewPhoto(idx),
+    );
+    composePhotoBoothImage({
+      frame: {
+        frame_url: framePreviewUrl,
+        canvas_width: canvasWidth,
+        canvas_height: canvasHeight,
+        layout_config: normalized,
+      },
+      photos: samplePhotos,
+      filterId: 'original',
+      format: 'image/png',
+    })
+      .then((composed) => {
+        if (!cancelled) setSamplePreviewUrl(composed.dataUrl);
+      })
+      .catch((err) => {
+        if (!cancelled) setSampleError(err.message || 'Không thể tạo ảnh ghép mẫu.');
+      })
+      .finally(() => {
+        if (!cancelled) setSampleBusy(false);
       });
-      setSamplePreviewUrl(composed.dataUrl);
-    } catch (err) {
-      setSampleError(err.message || 'Không thể tạo ảnh ghép mẫu.');
-    } finally {
-      setSampleBusy(false);
-    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [samplePreviewMode, framePreviewUrl, canvasWidth, canvasHeight, normalized]);
+
+  function handleToggleSamplePreview() {
+    setSamplePreviewMode((prev) => !prev);
   }
 
   return (
@@ -534,7 +542,7 @@ export default function FrameEditorCanvas({
                   />
                 </label>
                 <label className="pbe-field">
-                  <span>Thứ tự ảnh chụp (0-based)</span>
+                  <span>Thứ tự ảnh (từ 0)</span>
                   <input
                     type="number"
                     min="0"
@@ -546,16 +554,6 @@ export default function FrameEditorCanvas({
                   />
                 </label>
               </div>
-              <label className="pbe-field pbe-field-full">
-                <span>Cách lấp đầy ô ảnh</span>
-                <select
-                  value={selectedSlot.fit || 'cover'}
-                  onChange={(e) => updateSlot(selectedSlot.id, { fit: e.target.value })}
-                >
-                  <option value="cover">Cover (Cắt vừa khít, không méo)</option>
-                  <option value="contain">Contain (Giữ trọn khung hình)</option>
-                </select>
-              </label>
               <p className="pbe-hint">
                 Mẹo: Kéo thả ô trực tiếp trên khung hoặc dùng phím mũi tên (giữ Shift để dịch 10px).
               </p>

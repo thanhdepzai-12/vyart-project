@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
 import { createAdminWorkbook } from '../src/services/adminReports.js';
-import { dashboardStats, filterRecords, inDateRange } from '../src/admin/model.js';
+import { dashboardStats, filterRecords, inDateRange } from '../src/admin/config/adminNavigation.js';
 
 const camera = {
   id: 'camera-1',

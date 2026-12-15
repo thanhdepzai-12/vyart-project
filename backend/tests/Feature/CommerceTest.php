@@ -469,6 +469,125 @@ class CommerceTest extends TestCase
         $this->getJson($url)->assertForbidden();
     }
 
+    public function test_admin_can_delete_unused_software_release_and_purge_orphaned_storage_files(): void
+    {
+        $localDisk = Storage::fake('local');
+        $r2Disk = Storage::fake('r2_private');
+        config([
+            'filesystems.disks.r2_private.key' => 'test-r2-key',
+            'filesystems.disks.r2_private.secret' => 'test-r2-secret',
+            'filesystems.disks.r2_private.bucket' => 'myfcam-software-installers',
+        ]);
+
+        $this->seed(AdminDashboardSeeder::class);
+        $this->seed(PhotoBoothDesktopSeeder::class);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $customer = User::factory()->create();
+        $product = SoftwareProduct::where('slug', 'myfcam-photobooth-desktop')->firstOrFail();
+
+        $oldRelease = $product->releases()->create([
+            'version' => '4.0.3',
+            'platform' => 'windows',
+            'object_key' => 'software/releases/old-403.exe',
+            'file_name' => 'MYFCam-PhotoBooth-Setup-4.0.3-x64.exe',
+            'is_public_free' => true,
+            'is_published' => false,
+        ]);
+        $activeRelease = $product->releases()->create([
+            'version' => '4.0.5',
+            'platform' => 'windows',
+            'object_key' => 'software/releases/active-405.exe',
+            'file_name' => 'MYFCam-PhotoBooth-Setup-4.0.5-x64.exe',
+            'is_public_free' => true,
+            'is_published' => true,
+        ]);
+
+        $r2Disk->put($oldRelease->object_key, str_repeat('a', 1024));
+        $r2Disk->put($activeRelease->object_key, str_repeat('b', 1024));
+        $r2Disk->put('software/releases/orphan-unused.exe', str_repeat('c', 2048));
+        $localDisk->put($oldRelease->object_key, str_repeat('a', 512));
+
+        // Record a download row to ensure foreign-key restrictOnDelete is handled cleanly
+        \App\Models\SoftwareDownload::create([
+            'user_id' => $customer->id,
+            'software_release_id' => $oldRelease->id,
+            'software_license_id' => null,
+        ]);
+
+        // 1. Delete old release -> removes DB row, download rows, R2 object, and local copy
+        $this->actingAs($admin)
+            ->deleteJson('/api/v1/admin/software/releases/'.$oldRelease->id)
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseMissing('software_releases', ['id' => $oldRelease->id]);
+        $this->assertDatabaseMissing('software_downloads', ['software_release_id' => $oldRelease->id]);
+        $r2Disk->assertMissing($oldRelease->object_key);
+        $localDisk->assertMissing($oldRelease->object_key);
+        $r2Disk->assertExists($activeRelease->object_key);
+
+        // 2. Purge orphaned R2 files -> removes orphan-unused.exe while preserving active-405.exe
+        $this->actingAs($admin)
+            ->postJson('/api/v1/admin/software/releases/purge-orphans')
+            ->assertOk()
+            ->assertJsonPath('data.deleted_count', 1)
+            ->assertJsonPath('data.freed_bytes', 2048);
+
+        $r2Disk->assertMissing('software/releases/orphan-unused.exe');
+        $r2Disk->assertExists($activeRelease->object_key);
+    }
+
+    public function test_admin_can_upload_large_software_release_via_chunked_upload_to_r2(): void
+    {
+        $localDisk = Storage::fake('local');
+        $r2Disk = Storage::fake('r2_private');
+        config([
+            'filesystems.disks.r2_private.key' => 'test-r2-key',
+            'filesystems.disks.r2_private.secret' => 'test-r2-secret',
+            'filesystems.disks.r2_private.bucket' => 'myfcam-software-installers',
+        ]);
+
+        $this->seed(AdminDashboardSeeder::class);
+        $this->seed(PhotoBoothDesktopSeeder::class);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $product = SoftwareProduct::where('slug', 'myfcam-photobooth-desktop')->firstOrFail();
+
+        $part0 = str_repeat('A', 4096);
+        $part1 = str_repeat('B', 4096);
+        $part2 = str_repeat('C', 2048);
+        $fullBytes = $part0.$part1.$part2;
+
+        $uploadId = $this->actingAs($admin)->postJson('/api/v1/admin/software/'.$product->id.'/releases/chunks/init', [
+            'version' => '4.0.5',
+            'platform' => 'windows',
+            'notes' => 'Bỏ bước chọn khung trước khi chụp',
+            'is_public_free' => true,
+            'is_published' => true,
+            'file_name' => 'MYFCam-PhotoBooth-Setup-4.0.5-x64.exe',
+            'total_size' => strlen($fullBytes),
+            'total_chunks' => 3,
+        ])->assertCreated()->json('data.upload_id');
+
+        foreach ([$part0, $part1, $part2] as $index => $bytes) {
+            $this->actingAs($admin)->post('/api/v1/admin/software/'.$product->id.'/releases/chunks/'.$uploadId, [
+                'chunk_index' => $index,
+                'chunk' => UploadedFile::fake()->createWithContent("chunk-{$index}.bin", $bytes),
+            ], ['Accept' => 'application/json'])->assertOk();
+        }
+
+        $releaseId = $this->actingAs($admin)
+            ->postJson('/api/v1/admin/software/'.$product->id.'/releases/chunks/'.$uploadId.'/complete')
+            ->assertCreated()
+            ->assertJsonPath('data.version', '4.0.5')
+            ->json('data.id');
+
+        $release = $product->releases()->findOrFail($releaseId);
+        $r2Disk->assertExists($release->object_key);
+        $this->assertSame($fullBytes, $r2Disk->get($release->object_key));
+        $this->assertSame('MYFCam-PhotoBooth-Setup-4.0.5-x64.exe', $release->file_name);
+        $localDisk->assertDirectoryEmpty('software/chunks');
+    }
+
     public function test_admin_can_manage_multiple_software_plans_with_custom_benefits_and_public_catalog_lists_them(): void
     {
         $this->seed(PhotoBoothDesktopSeeder::class);

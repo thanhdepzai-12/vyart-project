@@ -115,6 +115,23 @@ class SoftwareRepository
         return $release;
     }
 
+    public function lockRelease(int $id): SoftwareRelease
+    {
+        return SoftwareRelease::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    public function deleteReleaseRecord(SoftwareRelease $release): void
+    {
+        SoftwareDownload::query()->where('software_release_id', $release->id)->delete();
+        $release->delete();
+    }
+
+    /** @return list<string> */
+    public function allReleaseObjectKeys(): array
+    {
+        return SoftwareRelease::query()->pluck('object_key')->filter()->values()->all();
+    }
+
     public function plan(int $id): SoftwarePlan
     {
         return SoftwarePlan::query()->where('is_active', true)->whereHas('product', fn ($product) => $product->where('is_active', true))->findOrFail($id);

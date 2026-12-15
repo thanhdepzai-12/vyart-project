@@ -312,6 +312,7 @@ body:has(.pdp-page) #site-header.is-scrolled {
 
 .pdp-facts dd {
   margin: 0;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 

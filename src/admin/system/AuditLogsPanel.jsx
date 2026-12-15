@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Icon, Loader } from '../../components/UI';
-import { PanelHeading, SearchField } from '../Shared';
+import { Icon, Loader } from '../../components/common/UI';
+import { PanelHeading, SearchField } from '../components/AdminSharedUI';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 import { adminService } from '../../services/adminService';
 import { formatDate } from '../../utils/shop';

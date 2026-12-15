@@ -35,7 +35,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::patch('software/plans/{planId}', [SoftwareController::class, 'updatePlan'])->whereNumber('planId');
             Route::delete('software/plans/{planId}', [SoftwareController::class, 'deletePlan'])->whereNumber('planId');
             Route::post('software/{id}/releases', [SoftwareController::class, 'release'])->whereNumber('id');
+            Route::post('software/{id}/releases/chunks/init', [SoftwareController::class, 'initChunkedRelease'])->whereNumber('id');
+            Route::post('software/{id}/releases/chunks/{uploadId}', [SoftwareController::class, 'uploadReleaseChunk'])
+                ->whereNumber('id')->where('uploadId', '[A-Za-z0-9\-]{16,64}');
+            Route::post('software/{id}/releases/chunks/{uploadId}/complete', [SoftwareController::class, 'completeChunkedRelease'])
+                ->whereNumber('id')->where('uploadId', '[A-Za-z0-9\-]{16,64}');
             Route::patch('software/releases/{id}/status', [SoftwareController::class, 'publish'])->whereNumber('id');
+            Route::delete('software/releases/{id}', [SoftwareController::class, 'deleteRelease'])->whereNumber('id');
+            Route::post('software/releases/purge-orphans', [SoftwareController::class, 'purgeOrphanedReleases']);
             Route::get('licenses', [LicenseController::class, 'adminIndex']);
             Route::post('licenses/{id}/send-key', [LicenseController::class, 'sendKey'])->whereNumber('id');
             Route::post('licenses/{id}/revoke', [LicenseController::class, 'revoke'])->whereNumber('id');

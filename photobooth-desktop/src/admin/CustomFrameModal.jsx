@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import FileUpload from '../../../../src/components/FileUpload';
+import FileUpload from '../../../../src/components/common/FileUpload';
 import SvgIcon from '../components/SvgIcon';
 import FrameEditorCanvas, { buildDefaultSlots } from './FrameEditorCanvas';
 import { inspectPngTransparency, normalizeLayoutConfig } from '../utils/composer';
