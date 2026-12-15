@@ -8,7 +8,7 @@ import { sendContact } from '../src/services/integrations';
 import { downloadAdminReport } from '../src/services/adminReports';
 import { clearPublicResources } from '../src/services/apiClient';
 import { preloadRoute } from '../src/routes/routeModules';
-import cachedImages from '../src/data/product-images.json';
+import { R2_PUBLIC_BASE } from '../src/utils/assets';
 
 const customer = { id: 1, name: 'Test Buyer', email: 'member@example.test', role: 'customer' };
 const photoBooth = {
@@ -654,17 +654,18 @@ describe('SPA navigation and shopping', () => {
     });
   });
 
-  it('renders cached product photos in catalog, detail and cart', async () => {
-    const [remote, local] = Object.entries(cachedImages)[0];
-    api.products[0].img = remote;
+  it('renders Cloudflare R2 product photos in catalog, detail and cart', async () => {
+    const legacyPath = '/Images/catalog/cameras/may-anh-canon-eos-r50.webp';
+    const expectedR2 = `${R2_PUBLIC_BASE}/catalog/cameras/may-anh-canon-eos-r50.webp`;
+    api.products[0].img = legacyPath;
     mount('/products');
     const card = await screen.findByRole('link', { name: /Canon Test Camera/ });
-    expect(within(card).getByRole('img').getAttribute('src')).toBe(local);
+    expect(within(card).getByRole('img').getAttribute('src')).toBe(expectedR2);
     fireEvent.click(card);
     await screen.findByRole('heading', { name: 'Canon Test Camera' });
-    expect(document.querySelector('.product-main-img').getAttribute('src')).toBe(local);
+    expect(document.querySelector('.product-main-img').getAttribute('src')).toBe(expectedR2);
     fireEvent.click(screen.getByRole('button', { name: /Thêm vào giỏ/ }));
-    expect(within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')).toBe(local);
+    expect(within(screen.getByRole('dialog')).getByRole('img').getAttribute('src')).toBe(expectedR2);
   });
   it('navigates, sorts and switches collections without losing the cart', async () => {
     mount('/products.html');

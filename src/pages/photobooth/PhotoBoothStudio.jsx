@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon, Loader } from '../../components/common/UI';
 import { useShop } from '../../state/ShopContext';
 import { photoboothService } from '../../services/photoboothService';
+import { r2AssetUrl } from '../../utils/assets';
 import { revealTrayPhoto } from '../../photobooth/photoTray';
 import {
   COUNTDOWN_OPTIONS,
@@ -501,7 +502,7 @@ export default function PhotoBoothStudio() {
             className={`pb-booth-lens-housing ${cameraOn ? 'is-live' : ''} ${capturing ? 'is-recording' : ''}`}
           >
             <img
-              src="/Images/optimized/photobooth-booth-lens.webp?v=3"
+              src={r2AssetUrl('optimized/photobooth-booth-lens.webp?v=3')}
               alt="Ống kính buồng chụp"
               className="pb-booth-lens-img"
               draggable="false"

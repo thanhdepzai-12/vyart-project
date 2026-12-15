@@ -4,6 +4,7 @@ import { CatalogGrid, SortSelect, Tabs } from '../../components/storefront/Catal
 import { Icon, Overlay } from '../../components/common/UI';
 import useApiResource from '../../hooks/useApiResource';
 import { currency } from '../../utils/shop';
+import { r2AssetUrl } from '../../utils/assets';
 
 const PRICE_PRESETS = [
   { id: 'all', label: 'Tất cả mức giá', min: '', max: '' },
@@ -329,8 +330,8 @@ export default function Products() {
               className="mfc-banner-hero-img"
               src={
                 type === 'products'
-                  ? '/Images/optimized/hero-camera-ltr.webp'
-                  : '/Images/optimized/hero-accessories-ltr.webp'
+                  ? r2AssetUrl('optimized/hero-camera-ltr.webp')
+                  : r2AssetUrl('optimized/hero-accessories-ltr.webp')
               }
               fetchPriority="high"
               alt={type === 'products' ? 'Máy ảnh' : 'Phụ kiện'}
@@ -339,8 +340,8 @@ export default function Products() {
               className="mfc-banner-reflection"
               src={
                 type === 'products'
-                  ? '/Images/optimized/hero-camera-ltr.webp'
-                  : '/Images/optimized/hero-accessories-ltr.webp'
+                  ? r2AssetUrl('optimized/hero-camera-ltr.webp')
+                  : r2AssetUrl('optimized/hero-accessories-ltr.webp')
               }
               alt=""
               aria-hidden="true"

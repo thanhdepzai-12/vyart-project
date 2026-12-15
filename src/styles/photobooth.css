@@ -2292,7 +2292,7 @@
       rgba(5, 14, 9, 0.42) 68%,
       rgba(3, 9, 6, 0.72) 100%
     ),
-    url('/Images/optimized/photobooth-green-wood.webp');
+    url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/photobooth-green-wood.webp');
   background-size: cover;
   background-position: center top;
   background-attachment: fixed;
@@ -2583,7 +2583,7 @@
   border-style: solid;
   border-width: 18px;
   border-color: transparent;
-  border-image-source: url('/Images/optimized/photobooth-wood-frame-overlay.webp');
+  border-image-source: url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/photobooth-wood-frame-overlay.webp');
   border-image-slice: 42;
   border-image-width: 18px;
   border-image-repeat: stretch;

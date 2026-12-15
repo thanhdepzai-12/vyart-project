@@ -465,7 +465,7 @@
   --shelf-camera-height: 222px;
   --shelf-top-padding: 20px;
   --shelf-row-step: 510px;
-  --shelf-art-image: url('/Images/optimized/camera-shelf-four-tiers.webp');
+  --shelf-art-image: url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/camera-shelf-four-tiers.webp');
   /* Artwork measurements relative to the source image height. */
   --shelf-art-step: calc(388 / 1774);
   --shelf-art-first-lip: calc(349 / 1774);
@@ -483,7 +483,7 @@
 
 .mfc-shelf-wall.mfc-shelf-wall-featured {
   --shelf-row-step: 408px;
-  --shelf-art-image: url('/Images/optimized/camera-shelf-two-tiers.webp');
+  --shelf-art-image: url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/camera-shelf-two-tiers.webp');
   --shelf-art-step: calc(477 / 1322);
   --shelf-art-first-lip: calc(433 / 1322);
   --shelf-art-mobile-aspect: calc(750 / 1322);
@@ -560,7 +560,7 @@
 .mfc-gear-slider .mfc-gear-shelf {
   --shelf-camera-height: clamp(148px, 16vw, 194px);
   --shelf-top-padding: 18px;
-  --shelf-art-image: url('/Images/optimized/camera-shelf-one-tier.webp');
+  --shelf-art-image: url('https://pub-bbc686a97fb3421ea9722bcc4cdc06d9.r2.dev/optimized/camera-shelf-one-tier.webp');
   --shelf-art-height: calc(var(--shelf-camera-height) + 330px);
   --shelf-art-top: calc(
     var(--shelf-top-padding) + var(--shelf-camera-height) - var(--shelf-art-height) * 492 / 887
