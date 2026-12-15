@@ -1,8 +1,6 @@
 # MYFCam Laravel API
 
-Backend Laravel 13 chạy với PHP 8.4.1 trở lên, Composer 2 và MySQL. React chạy từ thư mục gốc bằng Vite. Quy ước backend nằm ở [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
-
-Xem [cấu hình và nghiệp vụ Phase 2–6](../docs/PHASES_2_6.md), [danh sách API](../docs/API.md) và [OpenAPI](../docs/openapi.json).
+Backend Laravel 13 chạy với PHP 8.4.1 trở lên, Composer 2 và MySQL. React chạy từ thư mục gốc bằng Vite.
 
 ## Chạy local trên Windows
 
