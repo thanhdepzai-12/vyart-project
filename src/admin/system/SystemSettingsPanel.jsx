@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Icon, Loader } from '../../components/UI';
-import { PanelHeading } from '../Shared';
+import { Icon, Loader } from '../../components/common/UI';
+import { PanelHeading } from '../components/AdminSharedUI';
 import { useShop } from '../../state/ShopContext';
 import { adminService } from '../../services/adminService';
 

@@ -14,7 +14,7 @@ export default defineConfig({
         fileURLToPath(new URL('.', import.meta.url)),
         fileURLToPath(new URL('../../src/photobooth/photoTray.js', import.meta.url)),
         fileURLToPath(new URL('../../src/photobooth/photoTray.css', import.meta.url)),
-        fileURLToPath(new URL('../../src/components/FileUpload.jsx', import.meta.url)),
+        fileURLToPath(new URL('../../src/components/common/FileUpload.jsx', import.meta.url)),
         fileURLToPath(new URL('../../src/styles/file-upload.css', import.meta.url)),
       ],
     },

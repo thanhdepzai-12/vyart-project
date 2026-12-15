@@ -1,10 +1,10 @@
 import { Suspense, useEffect } from 'react';
 import { Link, Navigate, Outlet, parsePath, Route, Routes, useLocation } from 'react-router-dom';
-import Layout from './components/Layout';
-import { ErrorMessage, Loader } from './components/UI';
+import Layout from './components/layout/Layout';
+import { ErrorMessage, Loader } from './components/common/UI';
 import useDesktopInstaller from './hooks/useDesktopInstaller';
 import { useAuth } from './state/AuthContext';
-import { legacyRoutes, preloadRoute, routeComponents } from './routeModules';
+import { legacyRoutes, preloadRoute, routeComponents } from './routes/routeModules';
 
 const {
   '/': Home,

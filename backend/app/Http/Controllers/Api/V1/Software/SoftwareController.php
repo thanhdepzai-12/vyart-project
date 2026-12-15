@@ -75,10 +75,77 @@ class SoftwareController
         return SoftwareResource::make($release)->additional(['success' => true, 'message' => 'Đã tải bản phát hành lên.']);
     }
 
+    public function initChunkedRelease(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'version' => ['required', 'string', 'max:48'],
+            'platform' => ['required', 'in:windows,macos,linux'],
+            'notes' => ['nullable', 'string', 'max:10000'],
+            'is_public_free' => ['required', 'boolean'],
+            'is_published' => ['required', 'boolean'],
+            'file_name' => ['required', 'string', 'max:200', 'regex:/\.(zip|msi|exe|dmg|deb)$/i'],
+            'total_size' => ['required', 'integer', 'min:1', 'max:209715200'],
+            'total_chunks' => ['required', 'integer', 'min:1', 'max:200'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã khởi tạo phiên tải lên.',
+            'data' => $this->software->initChunkedRelease($id, $validated),
+        ], 201);
+    }
+
+    public function uploadReleaseChunk(Request $request, int $id, string $uploadId): JsonResponse
+    {
+        $validated = $request->validate([
+            'chunk_index' => ['required', 'integer', 'min:0', 'max:199'],
+            'chunk' => ['required', 'file', 'max:8192'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã nhận phần dữ liệu.',
+            'data' => $this->software->storeReleaseChunk($id, $uploadId, (int) $validated['chunk_index'], $request->file('chunk')),
+        ]);
+    }
+
+    public function completeChunkedRelease(int $id, string $uploadId): SoftwareResource
+    {
+        $release = $this->software->completeChunkedRelease($id, $uploadId);
+
+        return SoftwareResource::make($release)->additional(['success' => true, 'message' => 'Đã tải bản phát hành lên.']);
+    }
+
     public function publish(PublishReleaseRequest $request, int $id): SoftwareResource
     {
         return SoftwareResource::make($this->software->publish($id, $request->boolean('is_published')))
             ->additional(['success' => true, 'message' => 'Đã cập nhật phát hành.']);
+    }
+
+    public function deleteRelease(int $id): JsonResponse
+    {
+        $this->software->deleteRelease($id);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã xóa bản phát hành và tệp cài đặt khỏi kho lưu trữ.',
+            'data' => null,
+        ]);
+    }
+
+    public function purgeOrphanedReleases(): JsonResponse
+    {
+        $summary = $this->software->purgeOrphanedReleaseFiles();
+        $freedMb = round($summary['freed_bytes'] / (1024 * 1024), 2);
+        $message = $summary['deleted_count'] > 0
+            ? "Đã dọn {$summary['deleted_count']} tệp thừa (giải phóng {$freedMb} MB)."
+            : 'Kho lưu trữ đã sạch, không có tệp thừa.';
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'data' => $summary,
+        ]);
     }
 
     public function cover(UploadCoverRequest $request, int $id): SoftwareResource

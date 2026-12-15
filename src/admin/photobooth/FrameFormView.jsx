@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Loader } from '../../components/UI';
-import FileUpload from '../../components/FileUpload';
+import { Icon, Loader } from '../../components/common/UI';
+import FileUpload from '../../components/common/FileUpload';
 import { useShop } from '../../state/ShopContext';
 import { photoboothService } from '../../services/photoboothService';
 import { inspectPngTransparency, normalizeLayoutConfig } from '../../photobooth/composer';
@@ -23,11 +23,13 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
   const [sortOrder, setSortOrder] = useState(0);
 
   const [frameFile, setFrameFile] = useState(null);
-  const [framePreviewUrl, setFramePreviewUrl] = useState('');
+  const [savedFrameUrl, setSavedFrameUrl] = useState('');
+  const [localFrameUrl, setLocalFrameUrl] = useState('');
   const [transparencyWarning, setTransparencyWarning] = useState(false);
   const [readingFrame, setReadingFrame] = useState(false);
   const pendingFrame = useRef(null);
-  const previousFrame = useRef(null);
+  const previousLayout = useRef(null);
+  const framePreviewUrl = localFrameUrl || savedFrameUrl;
 
   const [layoutConfig, setLayoutConfig] = useState(() => ({
     canvas: { width: 1200, height: 3600 },
@@ -57,7 +59,7 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
           setIsFeatured(Boolean(frame.is_featured));
           setIsActive(Boolean(frame.is_active));
           setSortOrder(Number(frame.sort_order || 0));
-          setFramePreviewUrl(frame.frame_url || '');
+          setSavedFrameUrl(frame.frame_url || '');
           setLayoutConfig(
             normalizeLayoutConfig(
               frame.layout_config,
@@ -81,10 +83,16 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
   }, [frameId, isEditing, toast]);
 
   useEffect(() => {
+    if (!frameFile) {
+      setLocalFrameUrl('');
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(frameFile);
+    setLocalFrameUrl(objectUrl);
     return () => {
-      if (framePreviewUrl.startsWith('blob:')) URL.revokeObjectURL(framePreviewUrl);
+      URL.revokeObjectURL(objectUrl);
     };
-  }, [framePreviewUrl]);
+  }, [frameFile]);
 
   async function handleFrameFileChange(file) {
     pendingFrame.current = file;
@@ -92,18 +100,15 @@ export default function FrameFormView({ frameId = null, onSaved, onCancel }) {
     setReadingFrame(Boolean(file));
     setFieldErrors((errors) => ({ ...errors, frame_file: undefined }));
     if (!file) {
-      if (previousFrame.current) {
-        setFramePreviewUrl(previousFrame.current.url);
-        setLayoutConfig(previousFrame.current.layout);
-        previousFrame.current = null;
+      if (previousLayout.current) {
+        setLayoutConfig(previousLayout.current);
+        previousLayout.current = null;
       }
       setTransparencyWarning(false);
       return;
     }
 
-    previousFrame.current ??= { url: framePreviewUrl, layout: layoutConfig };
-    const preview = URL.createObjectURL(file);
-    setFramePreviewUrl(preview);
+    previousLayout.current ??= layoutConfig;
 
     try {
       const info = await inspectPngTransparency(file);

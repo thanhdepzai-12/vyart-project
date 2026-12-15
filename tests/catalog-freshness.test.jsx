@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import CatalogUpdateToast from '../src/components/CatalogUpdateToast';
+import CatalogUpdateToast from '../src/components/storefront/CatalogUpdateToast';
 import useApiResource from '../src/hooks/useApiResource';
 import {
   clearPublicResources,

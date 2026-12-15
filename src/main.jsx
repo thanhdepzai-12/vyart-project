@@ -1,13 +1,13 @@
 import { Component, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import './styles/styles.css';
-import './styles/react.css';
+import './styles/storefront.css';
+import './styles/storefront-components.css';
 import './styles/commerce.css';
 import App from './App';
 import { AuthProvider } from './state/AuthContext';
 import { ShopProvider } from './state/ShopContext';
-import { preloadRoute } from './routeModules';
+import { preloadRoute } from './routes/routeModules';
 import { authService } from './services/authService';
 
 const firstRoute = preloadRoute(window.location);

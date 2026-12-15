@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import FileUpload from '../../../../src/components/FileUpload';
+import FileUpload from '../../../../src/components/common/FileUpload';
 import SvgIcon from '../components/SvgIcon';
 import PinCodeInput from '../components/PinCodeInput';
 import { getRequiredPhotoCount } from '../utils/composer';

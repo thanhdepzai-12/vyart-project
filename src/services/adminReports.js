@@ -1,4 +1,4 @@
-import { toDate } from '../admin/model.js';
+import { toDate } from '../admin/config/adminNavigation.js';
 import { normalizeRole } from '../utils/auth.js';
 import { statuses } from '../utils/shop.js';
 

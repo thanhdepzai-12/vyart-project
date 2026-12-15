@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Icon, Loader, Overlay } from '../../components/UI';
-import { ConfirmDelete, ImagePreview, PanelHeading, SearchField } from '../Shared';
+import { Icon, Loader, Overlay } from '../../components/common/UI';
+import { ConfirmDelete, ImagePreview, PanelHeading, SearchField } from '../components/AdminSharedUI';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 import { useShop } from '../../state/ShopContext';
 import { photoboothService } from '../../services/photoboothService';

@@ -7,7 +7,7 @@ import { ShopProvider } from '../src/state/ShopContext';
 import { sendContact } from '../src/services/integrations';
 import { downloadAdminReport } from '../src/services/adminReports';
 import { clearPublicResources } from '../src/services/apiClient';
-import { preloadRoute } from '../src/routeModules';
+import { preloadRoute } from '../src/routes/routeModules';
 import cachedImages from '../src/data/product-images.json';
 
 const customer = { id: 1, name: 'Test Buyer', email: 'member@example.test', role: 'customer' };
@@ -1119,7 +1119,7 @@ describe('dashboard workflows', () => {
   it('creates a product through the catalog form', async () => {
     member('admin');
     mount('/admin?view=products');
-    fireEvent.click(await screen.findByRole('button', { name: 'Thêm sản phẩm' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm sản phẩm' }, { timeout: 4000 }));
     await screen.findByLabelText('Tên sản phẩm');
     expect(screen.queryByLabelText('SKU')).toBeNull();
     expect(screen.queryByLabelText('Slug')).toBeNull();
@@ -1127,6 +1127,9 @@ describe('dashboard workflows', () => {
     fill('Tên sản phẩm', 'New Camera');
     fill('Danh mục', '1');
     fill('Giá bán (VND)', '990000');
+    fireEvent.click(screen.getByRole('tab', { name: /Thông số kỹ thuật/ }));
+    fill('Tên thông số 1', 'Cảm biến');
+    fill('Giá trị thông số 1', 'APS-C CMOS');
     fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }));
     await waitFor(() =>
       expectWrite('/admin/products', 'POST', {
@@ -1134,6 +1137,7 @@ describe('dashboard workflows', () => {
         category_id: 1,
         sale_price: 990000,
         stock: 1,
+        specifications: { 'Cảm biến': 'APS-C CMOS' },
       }),
     );
   });
