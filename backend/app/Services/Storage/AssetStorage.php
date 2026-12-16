@@ -23,6 +23,33 @@ class AssetStorage
         return $key;
     }
 
+    /**
+     * Stream a local file into the target storage disk without buffering the full payload in PHP memory.
+     */
+    public function storeFromPath(string $localPath, string $prefix, string $extension = 'bin', bool $private = false, ?string $disk = null): string
+    {
+        $cleanExt = preg_replace('/[^a-z0-9]/i', '', strtolower($extension)) ?: 'bin';
+        $key = trim($prefix, '/').'/'.Str::uuid().'.'.$cleanExt;
+        $stream = fopen($localPath, 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('Không thể đọc tệp tạm để lưu lên kho.');
+        }
+
+        try {
+            $ok = Storage::disk($disk ?? $this->disk($private))->writeStream($key, $stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        if ($ok === false) {
+            throw new RuntimeException('Không thể lưu tệp lên kho lưu trữ. Vui lòng thử lại.');
+        }
+
+        return $key;
+    }
+
     public function remove(string $key, bool $private = false, ?string $disk = null): void
     {
         if ($disk === null && ! $private && str_starts_with($key, 'local/')) {
