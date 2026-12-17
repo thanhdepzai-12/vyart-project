@@ -1,8 +1,15 @@
-import { config } from './config';
+import { apiRequest } from './apiClient';
 
 export async function sendContact(form) {
-  const { serviceId, templateId, publicKey } = config.emailjs;
-  if (!serviceId || !templateId || !publicKey) throw new Error('EmailJS chưa được cấu hình.');
-  const { default: emailjs } = await import('@emailjs/browser');
-  return emailjs.sendForm(serviceId, templateId, form, { publicKey });
+  const data = form instanceof FormData ? form : new FormData(form);
+  return apiRequest('/contact', {
+    method: 'POST',
+    body: {
+      from_name: String(data.get('from_name') || '').trim(),
+      reply_to: String(data.get('reply_to') || '').trim(),
+      phone_number: String(data.get('phone_number') || '').trim(),
+      subject: String(data.get('subject') || '').trim(),
+      message: String(data.get('message') || '').trim(),
+    },
+  });
 }

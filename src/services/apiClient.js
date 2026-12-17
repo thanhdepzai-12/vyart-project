@@ -182,7 +182,7 @@ export async function apiRequest(
     response = await request();
   }
 
-  if (unsafe && response.ok && !['/cart', '/cart/merge'].includes(path)) clearPublicResources();
+  if (unsafe && response.ok && !['/cart', '/cart/merge', '/contact'].includes(path)) clearPublicResources();
   if (response.status === 204) return { success: true, data: null };
   const parsed = await response.json().catch(() => null);
   if (!response.ok || !parsed) {

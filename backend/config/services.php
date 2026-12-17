@@ -28,6 +28,7 @@ return [
         'key' => env('RESEND_API_KEY'),
         'purchase_from_address' => env('RESEND_FROM_ADDRESS'),
         'purchase_from_name' => env('RESEND_FROM_NAME', 'VYART'),
+        'contact_to_address' => env('RESEND_CONTACT_TO_ADDRESS', 'mrthanh2006@gmail.com'),
         'order_template' => env('RESEND_ORDER_TEMPLATE'),
         'software_template' => env('RESEND_SOFTWARE_TEMPLATE'),
     ],

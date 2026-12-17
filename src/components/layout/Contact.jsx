@@ -80,8 +80,8 @@ export default function Contact() {
                       type="tel"
                       name="phone_number"
                       placeholder="0912 345 678"
-                      pattern="[0-9]{9,11}"
-                      title="Nhập số điện thoại gồm 9 đến 11 chữ số"
+                      pattern="[0-9\s+()-]{9,20}"
+                      title="Nhập số điện thoại gồm 9 đến 20 ký tự số"
                       required
                     />
                   </div>
