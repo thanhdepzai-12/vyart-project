@@ -1554,7 +1554,7 @@
 /* Responsive breakpoint for mobile filter drawer */
 @media (max-width: 960px) {
   .product-page-layout.mfc-catalog-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
 
