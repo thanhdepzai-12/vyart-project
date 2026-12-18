@@ -1,0 +1,75 @@
+.quick-contact {
+  position: fixed;
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-contact-link {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #d8e0dc;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 22%);
+  text-decoration: none;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.quick-contact-link img {
+  display: block;
+}
+
+.quick-contact-phone,
+.quick-contact-phone:hover {
+  border-color: #166534;
+  background: #166534;
+  color: #fff;
+  font-size: 19px;
+}
+
+.quick-contact-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #132d22;
+}
+
+@media (hover: hover) {
+  .quick-contact-link:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.quick-contact-link:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 600px) {
+  .quick-contact {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .quick-contact-link {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-contact-link {
+    transition: none;
+  }
+
+  .quick-contact-link:hover,
+  .quick-contact-link:active {
+    transform: none;
+  }
+}

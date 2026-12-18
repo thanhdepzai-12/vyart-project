@@ -7,6 +7,7 @@ import { productImageSrc, productImageSrcSet } from '../../utils/assets';
 import { ConfirmDialog, Icon, Loader, Overlay } from '../common/UI';
 import useDesktopInstaller from '../../hooks/useDesktopInstaller';
 import CatalogUpdateToast from '../storefront/CatalogUpdateToast';
+import QuickContact from './QuickContact';
 
 const storefrontLogo = '/Images/vyart-silver.png';
 
@@ -306,6 +307,7 @@ export default function Layout({ showHeader = true, showFooter = true }) {
           close={() => setPendingRemove(null)}
         />
       )}
+      {showHeader && !drawer && <QuickContact />}
       <CatalogUpdateToast />
     </>
   );
